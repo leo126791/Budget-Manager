@@ -38,6 +38,10 @@ class DebitRepository(
         budgetDao.insertOrUpdateBudget(budget)
     }
 
+    suspend fun deleteBudget(budget: Budget) {
+        budgetDao.deleteBudget(budget)
+    }
+
     suspend fun deleteAllBudgets() {
         budgetDao.deleteAllBudgets()
     }

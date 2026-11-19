@@ -38,7 +38,8 @@ private data class DataTuple(
     val transactions: List<Transaction>,
     val globalBudget: Budget?,
     val subscriptions: List<Subscription>,
-    val savingsGoals: List<SavingsGoal>
+    val savingsGoals: List<SavingsGoal>,
+    val allBudgets: List<Budget> = emptyList()
 )
 
 private data class Tuple1(
@@ -135,7 +136,8 @@ data class DebitUiState(
     val lastAutoBackupTime: Long = 0L,
     val isInitialized: Boolean = true,
     val isConfirmDeleteEnabled: Boolean = true,
-    val savingsGoals: List<SavingsGoal> = emptyList()
+    val savingsGoals: List<SavingsGoal> = emptyList(),
+    val categoryBudgets: Map<String, Double> = emptyMap()
 ) {
     val remainingBudget: Double
         get() = totalBudgetLimit - totalExpense
@@ -339,13 +341,14 @@ class DebitViewModel(
             repository.allTransactions,
             repository.globalBudget,
             repository.allSubscriptions,
-            repository.allSavingsGoals
-        ) { txs, budget, subs, goals ->
-            DataTuple(txs, budget, subs, goals)
+            repository.allSavingsGoals,
+            repository.allBudgets
+        ) { txs, budget, subs, goals, budgets ->
+            DataTuple(txs, budget, subs, goals, budgets)
         },
         settingsTupleFlow
     ) { dataTuple, prefsTuple ->
-        val (transactions, globalBudget, subscriptions, savingsGoals) = dataTuple
+        val (transactions, globalBudget, subscriptions, savingsGoals, allBudgets) = dataTuple
         val selectedYM = prefsTuple.selectedYM
         val themeColor = prefsTuple.themeColor
         val language = prefsTuple.language
@@ -426,6 +429,10 @@ class DebitViewModel(
         }
         val allMonths = (monthsInDb + systemYearMonthStr).distinct().sortedDescending()
 
+        val categoryBudgetsMap = allBudgets
+            .filter { it.category != "TOTAL" && (it.yearMonth == selectedYM || it.yearMonth == "GLOBAL") }
+            .associate { it.category to it.amountLimit }
+
         DebitUiState(
             currentYearMonth = selectedYM,
             availableMonths = allMonths,
@@ -439,6 +446,7 @@ class DebitViewModel(
             todayExpense = todayExp,
             totalBudgetLimit = totalBgt,
             categoryExpenses = catExpenses,
+            categoryBudgets = categoryBudgetsMap,
             themeColor = themeColor,
             isDarkMode = prefsTuple.isDarkMode,
             appLanguage = language,
@@ -890,6 +898,37 @@ class DebitViewModel(
             )
             BudgetWidgetProvider.updateAllWidgets(getApplication())
             triggerAutoBackup()
+        }
+    }
+
+    fun setCategoryBudget(category: String, amountLimit: Double) {
+        viewModelScope.launch {
+            val all = repository.allBudgets.first()
+            val existing = all.find { it.category == category }
+            if (amountLimit <= 0.0) {
+                if (existing != null) {
+                    repository.deleteBudget(existing)
+                }
+            } else {
+                repository.setBudget(
+                    Budget(
+                        id = existing?.id ?: 0,
+                        category = category,
+                        amountLimit = amountLimit,
+                        yearMonth = "GLOBAL"
+                    )
+                )
+            }
+        }
+    }
+
+    fun deleteCategoryBudget(category: String) {
+        viewModelScope.launch {
+            val all = repository.allBudgets.first()
+            val existing = all.find { it.category == category }
+            if (existing != null) {
+                repository.deleteBudget(existing)
+            }
         }
     }
 
