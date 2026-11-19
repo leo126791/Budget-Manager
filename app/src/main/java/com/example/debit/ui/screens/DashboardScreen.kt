@@ -707,7 +707,8 @@ fun DashboardScreen(
                                     totalBudget = uiState.totalBudgetLimit,
                                     transactions = uiState.transactions,
                                     language = lang,
-                                    selectedYearMonth = uiState.currentYearMonth
+                                    selectedYearMonth = uiState.currentYearMonth,
+                                    isDarkMode = uiState.isDarkMode
                                 )
                             }
                         } else {
@@ -721,7 +722,8 @@ fun DashboardScreen(
                             ExpenseTrendLineChartCard(
                                 transactions = uiState.transactions,
                                 language = lang,
-                                selectedYearMonth = uiState.currentYearMonth
+                                selectedYearMonth = uiState.currentYearMonth,
+                                isDarkMode = uiState.isDarkMode
                             )
                         }
 
