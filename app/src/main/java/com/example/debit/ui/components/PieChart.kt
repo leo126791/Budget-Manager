@@ -268,7 +268,12 @@ private fun DonutChartContent(
 
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (totalBudget > 0) {
-                    val usagePercent = ((totalExpense / totalBudget) * 100).toInt()
+                    val rawUsagePercent = (totalExpense / totalBudget) * 100
+                    val usageText = when {
+                        totalExpense <= 0 -> "0%"
+                        rawUsagePercent < 1.0 -> "<1%"
+                        else -> "${rawUsagePercent.toInt()}%"
+                    }
                     Text(
                         text = AppStrings.get("budget_usage", language),
                         fontSize = 11.sp,
@@ -276,7 +281,7 @@ private fun DonutChartContent(
                         color = textSecondary
                     )
                     Text(
-                        text = "$usagePercent%",
+                        text = usageText,
                         fontSize = 26.sp,
                         fontWeight = FontWeight.Black,
                         fontFamily = FontFamily.SansSerif,
@@ -347,7 +352,7 @@ private fun DonutChartContent(
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Percentage pill badge
+                    // Percentage pill badge (represents share of total expenses)
                     Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = color.copy(alpha = if (isDarkMode) 0.15f else 0.12f),
@@ -375,7 +380,6 @@ private fun DonutChartContent(
 
             if (totalBudget > 0 && remainingBudget > 0) {
                 val unusedLabel = AppStrings.get("unused_budget", language)
-                val unusedPercent = ((remainingBudget / totalBudget) * 100).toInt()
                 val unusedPillBg = if (isDarkMode) Color(0xFF26322C) else Color(0xFFF1F5F9)
                 val unusedDotColor = if (isDarkMode) Color(0xFF64748B) else Color(0xFF94A3B8)
 
@@ -409,20 +413,6 @@ private fun DonutChartContent(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
-
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = unusedPillBg,
-                        modifier = Modifier.padding(horizontal = 6.dp)
-                    ) {
-                        Text(
-                            text = "$unusedPercent%",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = textSecondary,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
 
                     Text(
                         text = "$${String.format(Locale.getDefault(), "%,.0f", remainingBudget)}",
