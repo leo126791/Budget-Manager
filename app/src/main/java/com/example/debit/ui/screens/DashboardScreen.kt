@@ -1987,7 +1987,6 @@ private fun PlanningScreenContent(
     val trackBg = if (isDark) Color(0xFF232B26) else Color(0xFFF1F5F9)
     val primaryTeal = Color(0xFF0F766E)
 
-    var selectedFilter by remember { mutableStateOf("ALL") } // "ALL", "ALERT", "AMPLE"
     var showSubscriptionsSection by remember { mutableStateOf(false) }
 
     // Derive tracked categories strictly from user's REAL transactions and budgets - ZERO mock presets
@@ -2024,14 +2023,6 @@ private fun PlanningScreenContent(
                 isAmple = isAmple,
                 statusText = statusText
             )
-        }
-    }
-
-    val filteredCategories = dynamicCategories.filter { item ->
-        when (selectedFilter) {
-            "ALERT" -> item.isAlert
-            "AMPLE" -> item.isAmple
-            else -> true
         }
     }
 
@@ -2307,68 +2298,41 @@ private fun PlanningScreenContent(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = if (isZh) "共 ${filteredCategories.size} 項分類項目" else "${filteredCategories.size} Categories",
+                        text = if (isZh) "共 ${dynamicCategories.size} 項分類項目" else "${dynamicCategories.size} Categories",
                         fontSize = 12.sp,
                         color = textSecondary
                     )
                 }
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = primaryTeal.copy(alpha = 0.12f),
+                    modifier = Modifier.clickable { onOpenSetBudget(null, 0.0) }
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = primaryTeal.copy(alpha = 0.12f),
-                        modifier = Modifier.clickable { onOpenSetBudget(null, 0.0) }
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = primaryTeal,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = if (isZh) "設定預算" else "Set Budget",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = primaryTeal
-                            )
-                        }
-                    }
-
-                    listOf(
-                        "ALL" to (if (isZh) "全部" else "All"),
-                        "ALERT" to (if (isZh) "警戒" else "Alert"),
-                        "AMPLE" to (if (isZh) "充裕" else "Ample")
-                    ).forEach { (key, label) ->
-                        val isSelected = selectedFilter == key
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (isSelected) primaryTeal else (if (isDark) Color(0xFF1E2621) else Color(0xFFF1F5F9)),
-                            border = if (!isSelected) BorderStroke(1.dp, if (isDark) Color(0xFF28342C) else Color(0xFFE2E8F0)) else null,
-                            modifier = Modifier.clickable { selectedFilter = key }
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 12.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else textSecondary,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = primaryTeal,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = if (isZh) "設定預算" else "Set Budget",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = primaryTeal
+                        )
                     }
                 }
             }
         }
 
         // Empty state when no categories tracked yet
-        if (filteredCategories.isEmpty()) {
+        if (dynamicCategories.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -2422,7 +2386,7 @@ private fun PlanningScreenContent(
                 }
             }
         } else {
-            items(filteredCategories, key = { it.categoryKey }) { cat ->
+            items(dynamicCategories, key = { it.categoryKey }) { cat ->
                 val meta = getPlanningCategoryMeta(cat.categoryKey)
                 val spent = cat.spent
                 val limit = cat.limit
