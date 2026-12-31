@@ -396,12 +396,247 @@ class BackupRestoreReimbursementTest {
     }
 
     @Test
-    fun mergeRestore_doesNotGuessLinkWhenLocalParentIsInconsistentOrDanglingTargetId() {
+    fun mergeRestore_linksImportedRepaymentsToExistingLocalExpense_andSyncsReimbursedAmountWithoutDoubleAccumulation() {
         runTest {
-        val repository = createRepository(initialSequence = 20L)
-        // Local parent exists at same key (date/amount/category/note) but reimbursedAmount = 0 (inconsistent with backup's 500)
-        val localParentId = repository.addTransaction(
-            Transaction(
+            val repository = createRepository(initialSequence = 20L)
+
+            // 1. Local DB initially has an unpaid split-bill expense (id = 21, receivable = 1000, reimbursed = 0)
+            val localParentId = repository.addTransaction(
+                Transaction(
+                    amount = 1500.0,
+                    category = "餐飲",
+                    type = TransactionType.EXPENSE,
+                    date = 1_733_000_000_000L,
+                    note = "聚餐分帳",
+                    accountName = "信用卡",
+                    receivableAmount = 1000.0,
+                    reimbursedAmount = 0.0,
+                    splitCounterparty = "小華、阿傑"
+                )
+            )
+            assertEquals(21L, localParentId)
+
+            // Backup #1 from another device has the same expense (old id = 77, reimbursed = 400) + repayment #1 (400 -> 77)
+            val backupParentV1 = Transaction(
+                id = 77L,
+                amount = 1500.0,
+                category = "餐飲",
+                type = TransactionType.EXPENSE,
+                date = 1_733_000_000_000L,
+                note = "聚餐分帳",
+                accountName = "信用卡",
+                receivableAmount = 1000.0,
+                reimbursedAmount = 400.0,
+                splitCounterparty = "小華、阿傑"
+            )
+            val backupChild1 = Transaction(
+                id = 78L,
+                amount = 400.0,
+                category = "代墊回款",
+                type = TransactionType.INCOME,
+                date = 1_733_005_000_000L,
+                note = "沖銷代墊 (小華)",
+                deductFromPool = true,
+                accountName = "現金",
+                splitCounterparty = "小華",
+                reimbursementTargetId = 77L
+            )
+
+            val parsed1 = BackupUtils.parseFullBackup(
+                BackupUtils.createBackupJson(listOf(backupChild1, backupParentV1), emptyList())
+            )
+
+            val mergedCount1 = BackupUtils.restoreTransactions(
+                backupTransactions = parsed1.transactions,
+                backupVersion = parsed1.version,
+                overwrite = false,
+                existingLocalTransactions = repository.allTransactions.first(),
+                deleteAllTransactions = { repository.deleteAllTransactions() },
+                insertTransaction = { repository.addTransaction(it) },
+                updateTransaction = { repository.updateTransaction(it) }
+            )
+
+            assertEquals(1, mergedCount1)
+            val afterFirstMerge = repository.allTransactions.first()
+            val localParentAfter1 = afterFirstMerge.single { it.id == localParentId }
+            val importedChild1 = afterFirstMerge.single { it.note == "沖銷代墊 (小華)" }
+            assertEquals(localParentId, importedChild1.reimbursementTargetId)
+            assertEquals(400.0, localParentAfter1.reimbursedAmount, 0.01)
+
+            // 2. Re-merging the EXACT SAME backup again must NOT double-accumulate reimbursedAmount
+            val mergedCountRepeat = BackupUtils.restoreTransactions(
+                backupTransactions = parsed1.transactions,
+                backupVersion = parsed1.version,
+                overwrite = false,
+                existingLocalTransactions = repository.allTransactions.first(),
+                deleteAllTransactions = { repository.deleteAllTransactions() },
+                insertTransaction = { repository.addTransaction(it) },
+                updateTransaction = { repository.updateTransaction(it) }
+            )
+            assertEquals(0, mergedCountRepeat)
+            assertEquals(
+                400.0,
+                repository.allTransactions.first().single { it.id == localParentId }.reimbursedAmount,
+                0.01
+            )
+
+            // 3. Local device records a local partial repayment ($250 -> total local reimbursed = $650);
+            //    Meanwhile Backup #2 contains child1 ($400, already on local) + brand-new child3 ($350)
+            repository.addTransaction(
+                Transaction(
+                    amount = 250.0,
+                    category = "代墊回款",
+                    type = TransactionType.INCOME,
+                    date = 1_733_010_000_000L,
+                    note = "沖銷代墊 (阿傑部分1)",
+                    deductFromPool = true,
+                    accountName = "銀行帳戶",
+                    reimbursementTargetId = localParentId
+                )
+            )
+            repository.updateTransaction(localParentAfter1.copy(reimbursedAmount = 650.0))
+
+            val backupParentV2 = backupParentV1.copy(reimbursedAmount = 750.0)
+            val backupChild3 = Transaction(
+                id = 79L,
+                amount = 350.0,
+                category = "代墊回款",
+                type = TransactionType.INCOME,
+                date = 1_733_020_000_000L,
+                note = "沖銷代墊 (阿傑尾款)",
+                deductFromPool = true,
+                accountName = "LINE Pay",
+                splitCounterparty = "阿傑",
+                reimbursementTargetId = 77L
+            )
+            val parsed2 = BackupUtils.parseFullBackup(
+                BackupUtils.createBackupJson(listOf(backupChild3, backupChild1, backupParentV2), emptyList())
+            )
+
+            val mergedCount2 = BackupUtils.restoreTransactions(
+                backupTransactions = parsed2.transactions,
+                backupVersion = parsed2.version,
+                overwrite = false,
+                existingLocalTransactions = repository.allTransactions.first(),
+                deleteAllTransactions = { repository.deleteAllTransactions() },
+                insertTransaction = { repository.addTransaction(it) },
+                updateTransaction = { repository.updateTransaction(it) }
+            )
+
+            assertEquals(1, mergedCount2) // Only child3 is new
+            val afterSecondMerge = repository.allTransactions.first()
+            val importedChild3 = afterSecondMerge.single { it.note == "沖銷代墊 (阿傑尾款)" }
+            val localParentFinal = afterSecondMerge.single { it.id == localParentId }
+            assertEquals(localParentId, importedChild3.reimbursementTargetId)
+            // 400 (child1, counted once) + 250 (local child2) + 350 (new child3) = 1000.0
+            assertEquals(1000.0, localParentFinal.reimbursedAmount, 0.01)
+            assertEquals(true, localParentFinal.isSplitSettled)
+        }
+    }
+
+    @Test
+    fun mergeRestore_relinksUnlinkedLocalChildWithoutDoublingAlreadyPopulatedReimbursedAmount() {
+        runTest {
+            val repository = createRepository(initialSequence = 30L)
+            // Local DB had parent with reimbursedAmount = 500 already populated (e.g. from v2 restore) and unlinked child
+            val localParentId = repository.addTransaction(
+                Transaction(
+                    amount = 1200.0,
+                    category = "餐飲",
+                    type = TransactionType.EXPENSE,
+                    date = 1_733_500_000_000L,
+                    note = "燒肉代墊",
+                    accountName = "信用卡",
+                    receivableAmount = 1000.0,
+                    reimbursedAmount = 500.0,
+                    splitCounterparty = "阿明"
+                )
+            )
+            val localUnlinkedChildId = repository.addTransaction(
+                Transaction(
+                    amount = 500.0,
+                    category = "代墊回款",
+                    type = TransactionType.INCOME,
+                    date = 1_733_505_000_000L,
+                    note = "沖銷代墊 (阿明)",
+                    deductFromPool = true,
+                    accountName = "現金",
+                    reimbursementTargetId = null
+                )
+            )
+
+            val v3Backup = BackupUtils.parseFullBackup(
+                BackupUtils.createBackupJson(
+                    listOf(
+                        Transaction(
+                            id = 91L,
+                            amount = 500.0,
+                            category = "代墊回款",
+                            type = TransactionType.INCOME,
+                            date = 1_733_505_000_000L,
+                            note = "沖銷代墊 (阿明)",
+                            deductFromPool = true,
+                            accountName = "現金",
+                            reimbursementTargetId = 90L
+                        ),
+                        Transaction(
+                            id = 90L,
+                            amount = 1200.0,
+                            category = "餐飲",
+                            type = TransactionType.EXPENSE,
+                            date = 1_733_500_000_000L,
+                            note = "燒肉代墊",
+                            accountName = "信用卡",
+                            receivableAmount = 1000.0,
+                            reimbursedAmount = 500.0,
+                            splitCounterparty = "阿明"
+                        )
+                    ),
+                    emptyList()
+                )
+            )
+
+            val merged = BackupUtils.restoreTransactions(
+                backupTransactions = v3Backup.transactions,
+                backupVersion = v3Backup.version,
+                overwrite = false,
+                existingLocalTransactions = repository.allTransactions.first(),
+                deleteAllTransactions = { repository.deleteAllTransactions() },
+                insertTransaction = { repository.addTransaction(it) },
+                updateTransaction = { repository.updateTransaction(it) }
+            )
+
+            assertEquals(0, merged)
+            val all = repository.allTransactions.first()
+            val relinkedChild = all.single { it.id == localUnlinkedChildId }
+            val parent = all.single { it.id == localParentId }
+            assertEquals(localParentId, relinkedChild.reimbursementTargetId)
+            // Must stay 500.0, NOT double-accumulate to 1000.0!
+            assertEquals(500.0, parent.reimbursedAmount, 0.01)
+        }
+    }
+
+    @Test
+    fun mergeRestore_doesNotGuessLinkWhenLocalParentHasConflictingReceivableOrDanglingTargetId() {
+        runTest {
+            val repository = createRepository(initialSequence = 20L)
+            // Local parent has receivableAmount = 300 (conflicting split setup vs backup's receivableAmount = 500)
+            val localParentId = repository.addTransaction(
+                Transaction(
+                    amount = 1000.0,
+                    category = "餐飲",
+                    type = TransactionType.EXPENSE,
+                    date = 1_733_000_000_000L,
+                    note = "聚餐分帳",
+                    accountName = "信用卡",
+                    receivableAmount = 300.0,
+                    reimbursedAmount = 0.0,
+                    splitCounterparty = "小華"
+                )
+            )
+
+            val backupParent = Transaction(
+                id = 77L,
                 amount = 1000.0,
                 category = "餐飲",
                 type = TransactionType.EXPENSE,
@@ -409,69 +644,55 @@ class BackupRestoreReimbursementTest {
                 note = "聚餐分帳",
                 accountName = "信用卡",
                 receivableAmount = 500.0,
-                reimbursedAmount = 0.0,
+                reimbursedAmount = 500.0,
                 splitCounterparty = "小華"
             )
-        )
+            val backupChild = Transaction(
+                id = 78L,
+                amount = 500.0,
+                category = "代墊回款",
+                type = TransactionType.INCOME,
+                date = 1_733_005_000_000L,
+                note = "沖銷代墊 (小華)",
+                deductFromPool = true,
+                accountName = "現金",
+                reimbursementTargetId = 77L
+            )
+            val danglingChild = Transaction(
+                id = 79L,
+                amount = 300.0,
+                category = "代墊回款",
+                type = TransactionType.INCOME,
+                date = 1_733_009_000_000L,
+                note = "孤兒回款",
+                deductFromPool = true,
+                accountName = "現金",
+                reimbursementTargetId = 999L
+            )
 
-        val backupParent = Transaction(
-            id = 77L,
-            amount = 1000.0,
-            category = "餐飲",
-            type = TransactionType.EXPENSE,
-            date = 1_733_000_000_000L,
-            note = "聚餐分帳",
-            accountName = "信用卡",
-            receivableAmount = 500.0,
-            reimbursedAmount = 500.0,
-            splitCounterparty = "小華"
-        )
-        val backupChild = Transaction(
-            id = 78L,
-            amount = 500.0,
-            category = "代墊回款",
-            type = TransactionType.INCOME,
-            date = 1_733_005_000_000L,
-            note = "沖銷代墊 (小華)",
-            deductFromPool = true,
-            accountName = "現金",
-            reimbursementTargetId = 77L
-        )
-        val danglingChild = Transaction(
-            id = 79L,
-            amount = 300.0,
-            category = "代墊回款",
-            type = TransactionType.INCOME,
-            date = 1_733_009_000_000L,
-            note = "孤兒回款",
-            deductFromPool = true,
-            accountName = "現金",
-            reimbursementTargetId = 999L
-        )
+            val parsed = BackupUtils.parseFullBackup(
+                BackupUtils.createBackupJson(listOf(danglingChild, backupChild, backupParent), emptyList())
+            )
 
-        val parsed = BackupUtils.parseFullBackup(
-            BackupUtils.createBackupJson(listOf(danglingChild, backupChild, backupParent), emptyList())
-        )
+            val mergedCount = BackupUtils.restoreTransactions(
+                backupTransactions = parsed.transactions,
+                backupVersion = parsed.version,
+                overwrite = false,
+                existingLocalTransactions = repository.allTransactions.first(),
+                deleteAllTransactions = { repository.deleteAllTransactions() },
+                insertTransaction = { repository.addTransaction(it) },
+                updateTransaction = { repository.updateTransaction(it) }
+            )
 
-        val mergedCount = BackupUtils.restoreTransactions(
-            backupTransactions = parsed.transactions,
-            backupVersion = parsed.version,
-            overwrite = false,
-            existingLocalTransactions = repository.allTransactions.first(),
-            deleteAllTransactions = { repository.deleteAllTransactions() },
-            insertTransaction = { repository.addTransaction(it) },
-            updateTransaction = { repository.updateTransaction(it) }
-        )
+            assertEquals(2, mergedCount)
+            val all = repository.allTransactions.first()
+            val stillLocalParent = all.single { it.id == localParentId }
+            assertEquals(0.0, stillLocalParent.reimbursedAmount, 0.01)
 
-        assertEquals(2, mergedCount)
-        val all = repository.allTransactions.first()
-        val stillLocalParent = all.single { it.id == localParentId }
-        assertEquals(0.0, stillLocalParent.reimbursedAmount, 0.01) // Local parent never overwritten
-
-        val importedChild1 = all.single { it.note == "沖銷代墊 (小華)" }
-        val importedChild2 = all.single { it.note == "孤兒回款" }
-        assertNull(importedChild1.reimbursementTargetId)
-        assertNull(importedChild2.reimbursementTargetId)
+            val importedChild1 = all.single { it.note == "沖銷代墊 (小華)" }
+            val importedChild2 = all.single { it.note == "孤兒回款" }
+            assertNull(importedChild1.reimbursementTargetId)
+            assertNull(importedChild2.reimbursementTargetId)
         }
     }
 }

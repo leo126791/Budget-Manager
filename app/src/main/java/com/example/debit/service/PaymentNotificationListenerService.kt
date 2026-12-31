@@ -299,12 +299,13 @@ object PaymentNotificationAnalyzer {
     )
 
     private val hardMarketingKeywords = listOf(
-        "抽獎", "優惠券", "領取", "廣告", "促銷", "邀請", "推薦", "特價",
+        "抽獎", "優惠券", "廣告", "促銷", "特價",
         "禮券", "好康", "問券", "問卷", "點此查看", "立即參加", "活動辦法", "活動詳情"
     )
 
     private val softPromoOrRewardKeywords = listOf(
-        "優惠", "折扣", "點數", "回饋", "現折", "限時", "訂閱", "紅利", "序號", "活動"
+        "優惠", "折扣", "點數", "回饋", "現折", "限時", "訂閱", "紅利", "序號", "活動",
+        "領取", "推薦", "邀請"
     )
 
     private val conditionalOfferPatterns = listOf(
@@ -313,10 +314,10 @@ object PaymentNotificationAnalyzer {
     )
 
     private val explicitPaymentSuccessPatterns = listOf(
-        Pattern.compile("""(?:付款|支付|消費|刷卡|扣款|交易)\s*(?:成功|完成)"""),
+        Pattern.compile("""(?:付款|支付|消費|刷卡|扣款|交易)\s*(?:成功|完成)(?!\s*(?:即|可享|就能))"""),
         Pattern.compile("""已完成\s*(?:付款|支付|扣款|交易)"""),
         Pattern.compile("""(?:您)?已\s*(?:付款|支付|扣款)"""),
-        Pattern.compile("""(?:您)?已(?:於|在)\s*\S+.*?(?:付款|支付|消費|刷卡|扣款)"""),
+        Pattern.compile("""(?:您)?已(?:於|在)\s*[^，,。\n]{1,30}?(?:付款|支付|消費|刷卡|扣款)(?!\s*滿)"""),
         Pattern.compile("""透過\s*.+?(?:支付|付款|消費)\s*(?:NT\$|TWD|\$|新臺幣|新台幣|[0-9])"""),
         Pattern.compile("""(?:實際|實付)?(?:付款|支付|消費|刷卡|扣款)金額\s*[:：]?\s*(?:NT\$|TWD|\$|新臺幣|新台幣)?\s*[0-9]"""),
         Pattern.compile("""(?i)\b(?:payment\s+(?:successful|completed?|approved)|you\s+paid|paid\s+(?:NT\$|TWD|\$|[0-9])|tap\s+to\s+pay\s+succeeded)""")
@@ -334,7 +335,7 @@ object PaymentNotificationAnalyzer {
     )
 
     private val rewardAndDiscountClauseRegex = Regex(
-        """(?:LINE\s*POINTS?\s*)?(?:點數|紅利|活動)?\s*(?:折抵|折扣|現折|回饋)\s*[:：]?\s*(?:NT\$|TWD|\$|新臺幣|新台幣)?\s*[0-9,]+(?:\.[0-9]+)?\s*(?:元|點|%|％)?""",
+        """(?:(?:LINE\s*POINTS?\s*)?(?:點數|紅利|活動)?\s*(?:折抵|折扣|現折|回饋)|(?:領取|推薦(?:好友|碼|獎金|獎勵)?|邀請(?:好友)?)\s*(?:可享|可得|獲得|享|送|贈)?)\s*[:：]?\s*(?:NT\$|TWD|\$|新臺幣|新台幣)?\s*[0-9,]+(?:\.[0-9]+)?\s*(?:元|點|%|％)?""",
         RegexOption.IGNORE_CASE
     )
 

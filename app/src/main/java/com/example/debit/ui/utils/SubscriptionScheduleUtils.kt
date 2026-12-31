@@ -3,6 +3,10 @@ package com.example.debit.ui.utils
 import com.example.debit.data.Subscription
 import com.example.debit.data.Transaction
 import com.example.debit.data.TransactionType
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.Calendar
@@ -307,7 +311,8 @@ object SubscriptionScheduleUtils {
 
     /**
      * Thread-safe, idempotent processor that tracks each [Subscription]'s own [Subscription.lastProcessedDate]
-     * rather than inspecting transaction notes. Concurrent or repeated triggers only ever record each due period once.
+     * rather than inspecting transaction notes, and wraps each subscription's transaction insertion(s)
+     * plus [Subscription.lastProcessedDate] update atomically inside [runInTransaction].
      */
     suspend fun processDueSubscriptions(
         mutex: Mutex,
@@ -316,6 +321,7 @@ object SubscriptionScheduleUtils {
         fetchTodayTransactionsForLegacyInit: suspend (startOfDayMs: Long, endOfDayMs: Long) -> List<Transaction>,
         insertTransaction: suspend (Transaction) -> Long,
         updateSubscription: suspend (Subscription) -> Unit,
+        runInTransaction: suspend (suspend () -> Unit) -> Unit = { block -> block() },
         onSubscriptionBilled: (Subscription) -> Unit = {}
     ): Int = mutex.withLock {
         val currentSubs = fetchSubscriptions()
@@ -356,31 +362,82 @@ object SubscriptionScheduleUtils {
                 alreadyRecordedToday = alreadyRecordedToday
             )
 
-            if (eval.dueTimestamps.isNotEmpty()) {
+            val shouldUpdateLastProcessed = eval.updatedLastProcessedDate != sub.lastProcessedDate
+            if (eval.dueTimestamps.isNotEmpty() || shouldUpdateLastProcessed) {
                 val noteText = expectedTransactionNote(sub)
                 val categoryText = resolvedCategory(sub)
-                for (dueTimeMs in eval.dueTimestamps) {
-                    insertTransaction(
-                        Transaction(
-                            amount = sub.amount,
-                            category = categoryText,
-                            note = noteText,
-                            date = dueTimeMs,
-                            type = sub.type
+                runInTransaction {
+                    for (dueTimeMs in eval.dueTimestamps) {
+                        insertTransaction(
+                            Transaction(
+                                amount = sub.amount,
+                                category = categoryText,
+                                note = noteText,
+                                date = dueTimeMs,
+                                type = sub.type
+                            )
                         )
-                    )
-                    totalInserted++
+                    }
+                    if (shouldUpdateLastProcessed) {
+                        updateSubscription(sub.copy(lastProcessedDate = eval.updatedLastProcessedDate))
+                    }
                 }
-            }
-
-            if (eval.updatedLastProcessedDate != sub.lastProcessedDate) {
-                updateSubscription(sub.copy(lastProcessedDate = eval.updatedLastProcessedDate))
-            }
-
-            if (eval.dueTimestamps.isNotEmpty()) {
-                onSubscriptionBilled(sub)
+                totalInserted += eval.dueTimestamps.size
+                if (eval.dueTimestamps.isNotEmpty()) {
+                    onSubscriptionBilled(sub)
+                }
             }
         }
         totalInserted
+    }
+}
+
+/**
+ * Coordinates recurring subscription checks across initial/Flow emissions and Activity foreground (onResume)
+ * triggers, sharing a single [mutex] instance and executing DB writes atomically via [runInTransaction].
+ */
+class SubscriptionBillingCoordinator(
+    val mutex: Mutex = Mutex(),
+    private val nowProvider: () -> Long = { System.currentTimeMillis() },
+    private val fetchSubscriptions: suspend () -> List<Subscription>,
+    private val fetchTodayTransactionsForLegacyInit: suspend (startOfDayMs: Long, endOfDayMs: Long) -> List<Transaction>,
+    private val insertTransaction: suspend (Transaction) -> Long,
+    private val updateSubscription: suspend (Subscription) -> Unit,
+    private val runInTransaction: suspend (suspend () -> Unit) -> Unit,
+    private val onSubscriptionBilled: (Subscription) -> Unit = {},
+    private val onBatchCommitted: (insertedCount: Int) -> Unit = {}
+) {
+    fun observeSubscriptions(
+        scope: CoroutineScope,
+        subscriptionsFlow: Flow<List<Subscription>>
+    ): Job {
+        return scope.launch {
+            subscriptionsFlow.collect {
+                checkAndApplyDueSubscriptions()
+            }
+        }
+    }
+
+    fun onAppResumed(scope: CoroutineScope): Job {
+        return scope.launch {
+            checkAndApplyDueSubscriptions()
+        }
+    }
+
+    suspend fun checkAndApplyDueSubscriptions(nowMs: Long = nowProvider()): Int {
+        val insertedCount = SubscriptionScheduleUtils.processDueSubscriptions(
+            mutex = mutex,
+            nowMs = nowMs,
+            fetchSubscriptions = fetchSubscriptions,
+            fetchTodayTransactionsForLegacyInit = fetchTodayTransactionsForLegacyInit,
+            insertTransaction = insertTransaction,
+            updateSubscription = updateSubscription,
+            runInTransaction = runInTransaction,
+            onSubscriptionBilled = onSubscriptionBilled
+        )
+        if (insertedCount > 0) {
+            onBatchCommitted(insertedCount)
+        }
+        return insertedCount
     }
 }

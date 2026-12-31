@@ -1,18 +1,29 @@
 package com.example.debit.data
 
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 
 class DebitRepository(
     private val transactionDao: TransactionDao,
     private val budgetDao: BudgetDao,
     private val subscriptionDao: SubscriptionDao,
-    private val savingsGoalDao: SavingsGoalDao
+    private val savingsGoalDao: SavingsGoalDao,
+    private val database: AppDatabase? = null,
+    private val transactionRunnerOverride: (suspend (suspend () -> Unit) -> Unit)? = null
 ) {
     val allTransactions: Flow<List<Transaction>> = transactionDao.getAllTransactions()
     val globalBudget: Flow<Budget?> = budgetDao.getGlobalTotalBudget()
     val allBudgets: Flow<List<Budget>> = budgetDao.getAllBudgets()
     val allSubscriptions: Flow<List<Subscription>> = subscriptionDao.getAllSubscriptions()
     val allSavingsGoals: Flow<List<SavingsGoal>> = savingsGoalDao.getAllSavingsGoals()
+
+    suspend fun runInTransaction(block: suspend () -> Unit) {
+        when {
+            transactionRunnerOverride != null -> transactionRunnerOverride.invoke(block)
+            database != null -> database.withTransaction { block() }
+            else -> block()
+        }
+    }
 
     fun getBudgetsForMonth(yearMonth: String): Flow<List<Budget>> {
         return budgetDao.getBudgetsByMonth(yearMonth)

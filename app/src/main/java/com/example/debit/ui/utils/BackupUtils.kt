@@ -374,6 +374,7 @@ object BackupUtils {
 
         val oldToNewIdMap = mutableMapOf<Long, Long>()
         val splitCapableNewIds = mutableSetOf<Long>()
+        val matchedExistingLocalParents = mutableMapOf<Long, Transaction>()
         val pendingLinkUpdates = mutableListOf<Pair<Transaction, Long>>()
         var insertedCount = 0
 
@@ -421,32 +422,73 @@ object BackupUtils {
                     }
                 } else if (
                     hasReliableIds &&
-                    tx.id in uniquePositiveOldIds &&
-                    tx.hasSplitBill &&
                     backupKeyCounts[key] == 1 &&
                     localMatches.size == 1
                 ) {
                     val localMatch = localMatches.single()
                     if (
+                        tx.id in uniquePositiveOldIds &&
+                        tx.hasSplitBill &&
                         localMatch.id > 0L &&
                         localMatch.hasSplitBill &&
                         localMatch.type == tx.type &&
                         localMatch.accountName == tx.accountName &&
                         kotlin.math.abs(localMatch.receivableAmount - tx.receivableAmount) < 0.005 &&
-                        kotlin.math.abs(localMatch.reimbursedAmount - tx.reimbursedAmount) < 0.005 &&
                         localMatch.splitCounterparty == tx.splitCounterparty
                     ) {
                         oldToNewIdMap[tx.id] = localMatch.id
                         splitCapableNewIds.add(localMatch.id)
+                        matchedExistingLocalParents[localMatch.id] = localMatch
+                    } else {
+                        val oldTargetId = tx.reimbursementTargetId
+                        if (
+                            tx.type == TransactionType.INCOME &&
+                            oldTargetId != null &&
+                            oldTargetId > 0L &&
+                            localMatch.id > 0L &&
+                            localMatch.type == TransactionType.INCOME &&
+                            localMatch.reimbursementTargetId == null &&
+                            localMatch.accountName == tx.accountName
+                        ) {
+                            pendingLinkUpdates.add(localMatch to oldTargetId)
+                        }
                     }
                 }
             }
         }
 
-        for ((insertedTx, oldTargetId) in pendingLinkUpdates) {
+        // Track unique linked child repayment amounts per parent ID (keyed by child DB id to prevent double counting)
+        val linkedChildAmountsByParentId = mutableMapOf<Long, MutableMap<Long, Double>>()
+        if (!overwrite) {
+            for (localTx in existingLocalTransactions) {
+                val targetId = localTx.reimbursementTargetId
+                if (targetId != null && targetId > 0L && localTx.id > 0L && localTx.type == TransactionType.INCOME) {
+                    linkedChildAmountsByParentId.getOrPut(targetId) { linkedMapOf() }[localTx.id] = localTx.amount
+                }
+            }
+        }
+
+        val touchedExistingParentIds = mutableSetOf<Long>()
+        for ((childTx, oldTargetId) in pendingLinkUpdates) {
             val mappedTargetId = oldToNewIdMap[oldTargetId]
-            if (mappedTargetId != null && mappedTargetId != insertedTx.id && mappedTargetId in splitCapableNewIds) {
-                updateTransaction(insertedTx.copy(reimbursementTargetId = mappedTargetId))
+            if (mappedTargetId != null && mappedTargetId != childTx.id && mappedTargetId in splitCapableNewIds) {
+                updateTransaction(childTx.copy(reimbursementTargetId = mappedTargetId))
+                if (!overwrite && mappedTargetId in matchedExistingLocalParents) {
+                    linkedChildAmountsByParentId.getOrPut(mappedTargetId) { linkedMapOf() }[childTx.id] = childTx.amount
+                    touchedExistingParentIds.add(mappedTargetId)
+                }
+            }
+        }
+
+        if (!overwrite) {
+            for (parentId in touchedExistingParentIds) {
+                val localParent = matchedExistingLocalParents[parentId] ?: continue
+                val totalLinkedAmount = linkedChildAmountsByParentId[parentId]?.values?.sum() ?: 0.0
+                val syncedReimbursed = maxOf(localParent.reimbursedAmount, totalLinkedAmount)
+                    .coerceIn(0.0, localParent.receivableAmount)
+                if (kotlin.math.abs(syncedReimbursed - localParent.reimbursedAmount) >= 0.005) {
+                    updateTransaction(localParent.copy(reimbursedAmount = syncedReimbursed))
+                }
             }
         }
 

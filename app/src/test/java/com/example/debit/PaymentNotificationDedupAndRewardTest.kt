@@ -217,4 +217,68 @@ class PaymentNotificationDedupAndRewardTest {
         )
         assertNull(PaymentNotificationAnalyzer.parseNotification(standalonePointsReward))
     }
+
+    @Test
+    fun explicitPaymentSuccess_containingClaimRecommendOrInviteKeywords_isNotDiscarded() {
+        // 1. Contains "領取" (e.g. stamp/reward claim footer on real receipt)
+        val paymentWithClaim = NotificationPayload(
+            sbnKey = "c1",
+            packageName = "jp.naver.line.android",
+            postTime = 10_000L,
+            title = "LINE 錢包",
+            text = "LINE Pay 付款完成\n商店：星巴克\n付款金額：NT$ 155\n您獲得門市集點獎勵，請前往領取"
+        )
+        val parsedClaim = PaymentNotificationAnalyzer.parseNotification(paymentWithClaim)
+        assertNotNull(parsedClaim)
+        assertEquals(TransactionType.EXPENSE, parsedClaim!!.transactionType)
+        assertEquals(155.0, parsedClaim.amount, 0.01)
+        assertEquals("星巴克", parsedClaim.merchantName)
+
+        // 2. Contains "推薦" and "邀請" (e.g. referral footer on real receipt)
+        val paymentWithRecommendAndInvite = NotificationPayload(
+            sbnKey = "c2",
+            packageName = "com.google.android.apps.walletnfcrel",
+            postTime = 11_000L,
+            title = "全家",
+            text = "Google Pay 付款成功 NT$89（推薦並邀請好友使用 Google 錢包）"
+        )
+        val parsedReferralFooter = PaymentNotificationAnalyzer.parseNotification(paymentWithRecommendAndInvite)
+        assertNotNull(parsedReferralFooter)
+        assertEquals(TransactionType.EXPENSE, parsedReferralFooter!!.transactionType)
+        assertEquals(89.0, parsedReferralFooter.amount, 0.01)
+        assertEquals("全家", parsedReferralFooter.merchantName)
+
+        // 3. Contains all three ("領取", "推薦", "邀請") + a referral bonus amount that must NOT override actual paid amount
+        val paymentWithAllThreeAndBonusAmount = NotificationPayload(
+            sbnKey = "c3",
+            packageName = "com.google.android.apps.walletnfcrel",
+            postTime = 12_000L,
+            title = "Google 錢包",
+            text = "已於 麥當勞 刷卡 210 元（邀請好友使用推薦碼即可領取 NT$50 回饋）"
+        )
+        val parsedAllThree = PaymentNotificationAnalyzer.parseNotification(paymentWithAllThreeAndBonusAmount)
+        assertNotNull(parsedAllThree)
+        assertEquals(TransactionType.EXPENSE, parsedAllThree!!.transactionType)
+        assertEquals(210.0, parsedAllThree.amount, 0.01)
+        assertEquals("麥當勞", parsedAllThree.merchantName)
+
+        // 4. Non-payment referral / claim marketing notifications MUST still be rejected
+        val pureInviteAndClaimPromo = NotificationPayload(
+            sbnKey = "c4",
+            packageName = "jp.naver.line.android",
+            postTime = 13_000L,
+            title = "LINE 錢包",
+            text = "邀請好友註冊 LINE Pay，推薦成功雙方皆可領取 NT$100 回饋金！"
+        )
+        assertNull(PaymentNotificationAnalyzer.parseNotification(pureInviteAndClaimPromo))
+
+        val conditionalPaymentClaimPromo = NotificationPayload(
+            sbnKey = "c5",
+            packageName = "jp.naver.line.android",
+            postTime = 14_000L,
+            title = "LINE 錢包",
+            text = "活動期間於指定通路使用 LINE Pay 付款完成即可領取 NT$50 獎勵"
+        )
+        assertNull(PaymentNotificationAnalyzer.parseNotification(conditionalPaymentClaimPromo))
+    }
 }
