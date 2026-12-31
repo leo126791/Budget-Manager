@@ -1,7 +1,10 @@
 package com.example.debit.service
 
 import android.app.Notification
+import android.app.Person
 import android.content.Context
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -30,6 +33,11 @@ data class NotificationPayload(
     val postTime: Long,
     val notificationWhen: Long = 0L,
     val isGroupSummary: Boolean = false,
+    val notificationCategory: String? = null,
+    val channelId: String = "",
+    val isGroupConversation: Boolean = false,
+    val conversationTitle: String = "",
+    val messagingSenders: List<String> = emptyList(),
     val title: String = "",
     val text: String = "",
     val bigText: String = "",
@@ -267,6 +275,30 @@ class NotificationDedupTracker(
 
 object PaymentNotificationAnalyzer {
 
+    const val PACKAGE_GOOGLE_WALLET = "com.google.android.apps.walletnfcrel"
+    const val PACKAGE_GOOGLE_PLAY_SERVICES = "com.google.android.gms"
+    const val PACKAGE_LINE = "jp.naver.line.android"
+
+    val WHITELISTED_GOOGLE_PAY_PACKAGES: Set<String> = setOf(
+        PACKAGE_GOOGLE_WALLET,
+        PACKAGE_GOOGLE_PLAY_SERVICES
+    )
+
+    val WHITELISTED_LINE_PACKAGES: Set<String> = setOf(
+        PACKAGE_LINE
+    )
+
+    private val officialLinePaySendersNormalized: Set<String> = setOf(
+        "line錢包",
+        "linepay"
+    )
+
+    private val lineChatNonPaymentMarkers = listOf(
+        "傳送了貼圖", "傳送了照片", "傳送了影片", "傳送了語音訊息", "傳送了檔案",
+        "傳送了位置資訊", "傳送了聯絡資訊", "未接來電", "語音通話", "視訊通話",
+        "收回訊息", "邀請您加入群組", "已加入群組"
+    )
+
     private val hardMarketingKeywords = listOf(
         "抽獎", "優惠券", "領取", "廣告", "促銷", "邀請", "推薦", "特價",
         "禮券", "好康", "問券", "問卷", "點此查看", "立即參加", "活動辦法", "活動詳情"
@@ -312,57 +344,83 @@ object PaymentNotificationAnalyzer {
         Pattern.CASE_INSENSITIVE
     )
 
+    fun isWhitelistedPackage(packageName: String): Boolean {
+        return packageName in WHITELISTED_GOOGLE_PAY_PACKAGES ||
+            packageName in WHITELISTED_LINE_PACKAGES
+    }
+
+    fun isOfficialLinePaySender(rawSenderOrTitle: String): Boolean {
+        val normalized = rawSenderOrTitle.trim().replace(Regex("\\s+"), "").lowercase()
+        return normalized in officialLinePaySendersNormalized
+    }
+
+    fun isLineFriendOrGroupChat(payload: NotificationPayload): Boolean {
+        if (payload.notificationCategory == Notification.CATEGORY_CALL) {
+            return true
+        }
+        if (payload.isGroupConversation) {
+            return true
+        }
+        if (payload.conversationTitle.isNotBlank() && !isOfficialLinePaySender(payload.conversationTitle)) {
+            return true
+        }
+        if (!isOfficialLinePaySender(payload.title)) {
+            return true
+        }
+        if (payload.titleBig.isNotBlank() && !isOfficialLinePaySender(payload.titleBig)) {
+            return true
+        }
+        if (payload.messagingSenders.isNotEmpty() && payload.messagingSenders.any { !isOfficialLinePaySender(it) }) {
+            return true
+        }
+        val combined = payload.combinedText
+        if (lineChatNonPaymentMarkers.any { combined.contains(it) }) {
+            return true
+        }
+        return false
+    }
+
     fun parseNotification(payload: NotificationPayload): ParsedPaymentCandidate? {
         val packageName = payload.packageName
+        if (!isWhitelistedPackage(packageName)) {
+            return null
+        }
+
         val combined = payload.combinedText
         if (combined.isBlank()) return null
-
-        // 0. Explicit Package & Email Exclusions (Gmail, Mail Clients, Email Notifications)
-        val isEmailApp = packageName == "com.google.android.gm" ||
-            packageName.contains("android.gm") ||
-            packageName.contains("email") ||
-            packageName.contains("mail") ||
-            packageName.contains("outlook") ||
-            packageName.contains("inbox")
 
         val hasEmailKeywords = combined.contains("Gmail") ||
             combined.contains("收件匣") ||
             combined.contains("電子郵件") ||
             combined.contains("寄件者") ||
             combined.contains("@gmail.com")
-
-        if (isEmailApp || hasEmailKeywords) {
+        if (hasEmailKeywords) {
             return null
         }
 
-        // 1. Source recognition
-        val isGooglePay = (
-            packageName == "com.google.android.apps.walletnfcrel" ||
-                packageName.contains("walletnfcrel") ||
-                packageName.contains("wallet") ||
-                (packageName == "com.google.android.gms" && (
-                    combined.contains("Google Pay", ignoreCase = true) ||
-                        combined.contains("Google 錢包") ||
-                        combined.contains("Google Wallet", ignoreCase = true) ||
-                        combined.contains("Tap to pay", ignoreCase = true)
-                    )) ||
+        // 1. Source recognition strictly scoped to whitelisted packages
+        val isGooglePay = when (packageName) {
+            PACKAGE_GOOGLE_WALLET -> true
+            PACKAGE_GOOGLE_PLAY_SERVICES -> {
                 combined.contains("Google Pay", ignoreCase = true) ||
-                combined.contains("Google 錢包") ||
-                combined.contains("Google Wallet", ignoreCase = true) ||
-                combined.contains("Tap to pay", ignoreCase = true)
-            )
+                    combined.contains("Google 錢包") ||
+                    combined.contains("Google Wallet", ignoreCase = true)
+            }
+            else -> false
+        }
 
-        val isLinePay = (
-            packageName.contains("linepay") ||
-                (packageName.contains("line") && (
-                    combined.contains("LINE Pay", ignoreCase = true) ||
-                        combined.contains("LINE 錢包") ||
-                        combined.contains("LINEPay", ignoreCase = true)
-                    )) ||
+        val isLinePay = when (packageName) {
+            PACKAGE_LINE -> {
+                if (isLineFriendOrGroupChat(payload)) {
+                    return null
+                }
                 combined.contains("LINE Pay", ignoreCase = true) ||
-                combined.contains("LINE 錢包") ||
-                combined.contains("LINEPay", ignoreCase = true)
-            )
+                    combined.contains("LINE 錢包") ||
+                    combined.contains("LINE錢包") ||
+                    combined.contains("LINEPay", ignoreCase = true)
+            }
+            else -> false
+        }
 
         if (!isGooglePay && !isLinePay) {
             return null
@@ -406,7 +464,8 @@ object PaymentNotificationAnalyzer {
         val amount = extractAmount(combined) ?: return null
         if (amount <= 0.0) return null
 
-        val merchantName = extractMerchant(payload.title, payload.text)
+        val bodyText = listOf(payload.text, payload.bigText).filter { it.isNotBlank() }.joinToString(" ")
+        val merchantName = extractMerchant(payload.title, bodyText)
         val category = if (transactionType == TransactionType.INCOME) "薪水" else inferCategory(combined)
         val paymentSource = if (isLinePay) "LINE Pay" else "Google Pay"
         val txRef = extractTransactionRef(combined)
@@ -582,12 +641,55 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             }
         }
 
+        fun extractMessagingSenders(bundle: Bundle): List<String> {
+            val senders = mutableListOf<String>()
+            fun collectFromKey(key: String) {
+                try {
+                    @Suppress("DEPRECATION")
+                    val rawArray = bundle.getParcelableArray(key) ?: return
+                    for (item in rawArray) {
+                        val msgBundle = item as? Bundle ?: continue
+                        val senderText = msgBundle.getCharSequence("sender")?.toString()?.trim()
+                        if (!senderText.isNullOrEmpty()) {
+                            senders.add(senderText)
+                        }
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            @Suppress("DEPRECATION")
+                            val person = msgBundle.getParcelable("sender_person") as? Person
+                            val personName = person?.name?.toString()?.trim()
+                            if (!personName.isNullOrEmpty()) {
+                                senders.add(personName)
+                            }
+                        }
+                    }
+                } catch (_: Exception) {
+                    // Ignore malformed extras
+                }
+            }
+            collectFromKey(Notification.EXTRA_MESSAGES)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                collectFromKey(Notification.EXTRA_HISTORIC_MESSAGES)
+            }
+            return senders.distinct()
+        }
+
+        val channelId = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notification.channelId ?: ""
+        } else {
+            ""
+        }
+
         val payload = NotificationPayload(
             sbnKey = sbn.key ?: "${sbn.packageName}|${sbn.id}|${sbn.tag}",
             packageName = sbn.packageName ?: "",
             postTime = sbn.postTime,
             notificationWhen = notification.`when`,
             isGroupSummary = (notification.flags and Notification.FLAG_GROUP_SUMMARY) != 0,
+            notificationCategory = notification.category,
+            channelId = channelId,
+            isGroupConversation = extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false),
+            conversationTitle = getStr(Notification.EXTRA_CONVERSATION_TITLE),
+            messagingSenders = extractMessagingSenders(extras),
             title = getStr("android.title"),
             text = getStr("android.text"),
             bigText = getStr("android.bigText"),
