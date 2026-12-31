@@ -1,24 +1,30 @@
 package com.example.debit.ui.dialogs
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.FlashOn
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -34,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.debit.data.AppLanguage
+import com.example.debit.ui.theme.DebitDesign
 
 @Composable
 fun HelpDialog(
@@ -43,42 +50,52 @@ fun HelpDialog(
 ) {
     val isZh = language == AppLanguage.ZH
     val scrollState = rememberScrollState()
+    val ext = DebitDesign.colors
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(24.dp),
+        containerColor = ext.cardSurface,
+        shape = RoundedCornerShape(28.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(40.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier
-                            .padding(6.dp)
-                            .size(24.dp)
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+                Column {
+                    Text(
+                        text = if (isZh) "功能與設定說明" else "Features & Settings Help",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = if (isZh) "快速認識 Budget Manager 核心工作流" else "Core Budget Manager workflows",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                Text(
-                    text = if (isZh) "功能與設定說明" else "Features & Settings Help",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
             }
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .heightIn(max = 420.dp)
                     .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HelpItem(
                     icon = Icons.Default.AccountBalanceWallet,
@@ -87,6 +104,24 @@ fun HelpDialog(
                         "設定每月預算上限，首頁即時顯示支出用量與剩餘水位，防止過度消費。"
                     else
                         "Set monthly spending limits with visual progress meters to stay on track."
+                )
+
+                HelpItem(
+                    icon = Icons.Default.AccountBalance,
+                    title = if (isZh) "淨資產與各帳戶餘額總覽" else "Net Worth & Account Balances",
+                    description = if (isZh)
+                        "跨月份累積統計現金、銀行、電子支付與信用卡負債餘額，支援帳戶間轉帳／繳卡費與一鍵實際餘額自動平帳。"
+                    else
+                        "Track cumulative balances across cash, bank, e-wallet, and credit card debt with instant balance calibration and transfers."
+                )
+
+                HelpItem(
+                    icon = Icons.Default.Groups,
+                    title = if (isZh) "拆帳／代墊應收款追蹤" else "Split Bill & Reimbursements",
+                    description = if (isZh)
+                        "聚餐或幫朋友代買時，支援 AA 制均分、自訂代墊與全額代墊，僅將個人自付額計入預算；朋友還錢時可一鍵沖銷入帳。"
+                    else
+                        "Split group bills (AA equal split, custom, or 100% advance) so only your personal share counts toward budget, and settle reimbursements in one tap."
                 )
 
                 HelpItem(
@@ -127,20 +162,20 @@ fun HelpDialog(
 
                 HelpItem(
                     icon = Icons.Default.Science,
-                    title = if (isZh) "BETA 實驗性功能" else "Beta Features",
+                    title = if (isZh) "個人化與進階工具" else "Advanced Tools",
                     description = if (isZh)
-                        "可開啟額外進階工具，包括主題調色盤（自由挑選或自訂全 App 主題配色）、收入記帳、關鍵字搜尋與支付方式分類。"
+                        "包含 9 組精選金融色票與 HSV 自訂主題調色盤、收入記帳、關鍵字搜尋與支付帳戶分類。"
                     else
-                        "Optional advanced tools including Theme Palette (custom app accent colors), income tracking, search, and payment methods."
+                        "Includes 9 curated Fintech palettes + custom HSV wheel, income tracking, search, and payment methods."
                 )
             }
         },
         confirmButton = {
             Button(
                 onClick = onDismissRequest,
-                shape = RoundedCornerShape(12.dp)
+                shape = CircleShape
             ) {
-                Text(if (isZh) "我知道了" else "Got It")
+                Text(if (isZh) "我知道了" else "Got It", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -149,7 +184,8 @@ fun HelpDialog(
                     onDismissRequest()
                     onReplayOnboarding()
                 },
-                shape = RoundedCornerShape(12.dp)
+                shape = CircleShape,
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
                 Text(if (isZh) "查看新手引導" else "Replay Tutorial")
             }
@@ -163,38 +199,48 @@ private fun HelpItem(
     title: String,
     description: String
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top
+    val ext = DebitDesign.colors
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = ext.cardElevated,
+        border = BorderStroke(1.dp, ext.cardBorder),
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-            modifier = Modifier.size(32.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .padding(6.dp)
-                    .size(20.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(10.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(3.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

@@ -6,15 +6,21 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.debit.data.AccountCalculator
+import com.example.debit.data.AccountConfig
+import com.example.debit.data.AccountKind
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.AppThemeColor
 import com.example.debit.data.Budget
 import com.example.debit.data.DebitRepository
+import com.example.debit.data.NetWorthSummary
 import com.example.debit.data.ReminderTime
+import com.example.debit.data.SavingsGoal
 import com.example.debit.data.SettingsPreferences
 import com.example.debit.data.Subscription
 import com.example.debit.data.Transaction
 import com.example.debit.data.TransactionType
+import com.example.debit.ui.dialogs.defaultAccounts
 import com.example.debit.ui.utils.BackupUtils
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.ReminderUtils
@@ -36,7 +42,9 @@ import java.util.Locale
 private data class DataTuple(
     val transactions: List<Transaction>,
     val globalBudget: Budget?,
-    val subscriptions: List<Subscription>
+    val subscriptions: List<Subscription>,
+    val savingsGoals: List<SavingsGoal>,
+    val allBudgets: List<Budget> = emptyList()
 )
 
 private data class Tuple1(
@@ -69,7 +77,8 @@ private data class Tuple4(
     val confirmDelete: Boolean,
     val isDark: Boolean,
     val themePalette: Boolean,
-    val customHex: String?
+    val customHex: String?,
+    val accountConfigs: List<AccountConfig>
 )
 
 private data class PrefsTuple(
@@ -93,7 +102,8 @@ private data class PrefsTuple(
     val confirmDeleteOn: Boolean,
     val isDarkMode: Boolean,
     val themePaletteEnabled: Boolean,
-    val customColorHex: String?
+    val customColorHex: String?,
+    val accountConfigs: List<AccountConfig>
 )
 
 data class DebitUiState(
@@ -132,7 +142,15 @@ data class DebitUiState(
     val autoBackupEnabled: Boolean = true,
     val lastAutoBackupTime: Long = 0L,
     val isInitialized: Boolean = true,
-    val isConfirmDeleteEnabled: Boolean = true
+    val isConfirmDeleteEnabled: Boolean = true,
+    val savingsGoals: List<SavingsGoal> = emptyList(),
+    val categoryBudgets: Map<String, Double> = emptyMap(),
+    val netWorthSummary: NetWorthSummary = NetWorthSummary(),
+    val availableAccountNames: List<String> = defaultAccounts,
+    val pendingReceivableItems: List<Transaction> = emptyList(),
+    val settledReceivableItems: List<Transaction> = emptyList(),
+    val pendingReceivablesTotal: Double = 0.0,
+    val recentSplitCounterparties: List<String> = emptyList()
 ) {
     val remainingBudget: Double
         get() = totalBudgetLimit - totalExpense
@@ -208,6 +226,8 @@ class DebitViewModel(
 
     private val _customColorHex = MutableStateFlow(settingsPrefs.getCustomColorHex())
     val customColorHex: StateFlow<String?> = _customColorHex
+
+    private val _accountConfigs = MutableStateFlow(settingsPrefs.getAccountConfigs())
 
     init {
         viewModelScope.launch {
@@ -299,10 +319,12 @@ class DebitViewModel(
         Tuple3(sub, multi, m3d, dragDate, autoBackup)
     }
 
-    private val flowPalette = combine(_themePaletteEnabled, _customColorHex) { p, c -> p to c }
+    private val flowPalette = combine(_themePaletteEnabled, _customColorHex, _accountConfigs) { p, c, accs ->
+        Triple(p, c, accs)
+    }
 
     private val flow4 = combine(_lastAutoBackupTime, _isInitialized, _confirmDeleteEnabled, _isDarkMode, flowPalette) { lastBackup, init, confirmDelete, isDark, paletteInfo ->
-        Tuple4(lastBackup, init, confirmDelete, isDark, paletteInfo.first, paletteInfo.second)
+        Tuple4(lastBackup, init, confirmDelete, isDark, paletteInfo.first, paletteInfo.second, paletteInfo.third)
     }
 
     private val settingsTupleFlow = combine(flow1, flow2, flow3, flow4) { t1, t2, t3, t4 ->
@@ -327,7 +349,8 @@ class DebitViewModel(
             confirmDeleteOn = t4.confirmDelete,
             isDarkMode = t4.isDark,
             themePaletteEnabled = t4.themePalette,
-            customColorHex = t4.customHex
+            customColorHex = t4.customHex,
+            accountConfigs = t4.accountConfigs
         )
     }
 
@@ -335,13 +358,15 @@ class DebitViewModel(
         combine(
             repository.allTransactions,
             repository.globalBudget,
-            repository.allSubscriptions
-        ) { txs, budget, subs ->
-            DataTuple(txs, budget, subs)
+            repository.allSubscriptions,
+            repository.allSavingsGoals,
+            repository.allBudgets
+        ) { txs, budget, subs, goals, budgets ->
+            DataTuple(txs, budget, subs, goals, budgets)
         },
         settingsTupleFlow
     ) { dataTuple, prefsTuple ->
-        val (transactions, globalBudget, subscriptions) = dataTuple
+        val (transactions, globalBudget, subscriptions, savingsGoals, allBudgets) = dataTuple
         val selectedYM = prefsTuple.selectedYM
         val themeColor = prefsTuple.themeColor
         val language = prefsTuple.language
@@ -352,10 +377,10 @@ class DebitViewModel(
         val dailyReminderEnabled = prefsTuple.dailyReminderEnabled
         val reminderTimesList = prefsTuple.reminderTimesList
 
-        val incomeEnabled = betaEnabled && prefsTuple.incomeEnabled
-        val searchEnabled = betaEnabled && prefsTuple.searchEnabled
-        val subscriptionEnabled = betaEnabled && prefsTuple.subscriptionEnabled
-        val multiAccountEnabled = betaEnabled && prefsTuple.multiAccountEnabled
+        val incomeEnabled = prefsTuple.incomeEnabled
+        val searchEnabled = prefsTuple.searchEnabled
+        val subscriptionEnabled = prefsTuple.subscriptionEnabled
+        val multiAccountEnabled = prefsTuple.multiAccountEnabled
         val modern3DUiEnabled = betaEnabled && prefsTuple.modern3DUiEnabled
         val dragDateReorderEnabled = betaEnabled && prefsTuple.dragDateReorderEnabled
         val themePaletteEnabled = prefsTuple.themePaletteEnabled
@@ -375,7 +400,8 @@ class DebitViewModel(
                 it.category.lowercase(Locale.getDefault()).contains(q) ||
                 it.note.lowercase(Locale.getDefault()).contains(q) ||
                 it.locationName.lowercase(Locale.getDefault()).contains(q) ||
-                it.accountName.lowercase(Locale.getDefault()).contains(q)
+                it.accountName.lowercase(Locale.getDefault()).contains(q) ||
+                it.splitCounterparty.lowercase(Locale.getDefault()).contains(q)
             }
         } else {
             currentMonthTransactions
@@ -388,18 +414,27 @@ class DebitViewModel(
         val catExpenses = mutableMapOf<String, Double>()
 
         for (tx in currentMonthTransactions) {
-            if (tx.type == TransactionType.INCOME) {
-                if (incomeEnabled) {
-                    totalInc += tx.amount
+            when (tx.type) {
+                TransactionType.INCOME -> {
+                    if (incomeEnabled && !tx.deductFromPool && !tx.isReimbursementIncome) {
+                        totalInc += tx.amount
+                    }
                 }
-            } else {
-                catExpenses[tx.category] = (catExpenses[tx.category] ?: 0.0) + tx.amount
-                totalExp += tx.amount
+                TransactionType.EXPENSE -> {
+                    val personalAmt = tx.personalExpenseAmount
+                    if (personalAmt > 0.0) {
+                        catExpenses[tx.category] = (catExpenses[tx.category] ?: 0.0) + personalAmt
+                        totalExp += personalAmt
 
-                val txDate = Date(tx.date)
-                val txDayStr = DateFormatUtils.formatYMD(txDate)
-                if (txDayStr == todayStr) {
-                    todayExp += tx.amount
+                        val txDate = Date(tx.date)
+                        val txDayStr = DateFormatUtils.formatYMD(txDate)
+                        if (txDayStr == todayStr) {
+                            todayExp += personalAmt
+                        }
+                    }
+                }
+                TransactionType.TRANSFER -> {
+                    // Account-to-account transfer does not affect expense budget or income totals
                 }
             }
         }
@@ -422,6 +457,27 @@ class DebitViewModel(
         }
         val allMonths = (monthsInDb + systemYearMonthStr).distinct().sortedDescending()
 
+        val categoryBudgetsMap = allBudgets
+            .filter { it.category != "TOTAL" && (it.yearMonth == selectedYM || it.yearMonth == "GLOBAL") }
+            .associate { it.category to it.amountLimit }
+
+        val netWorthSummary = AccountCalculator.calculateNetWorthSummary(
+            transactions = transactions,
+            configs = prefsTuple.accountConfigs
+        )
+        val mergedAccountNames = (prefsTuple.accountConfigs.map { it.name } +
+                netWorthSummary.accounts.map { it.name } +
+                defaultAccounts).distinct()
+
+        val splitTransactions = transactions.filter { it.hasSplitBill }.sortedByDescending { it.date }
+        val pendingReceivableItems = splitTransactions.filter { it.remainingReceivable > 0.005 }
+        val settledReceivableItems = splitTransactions.filter { it.remainingReceivable <= 0.005 }
+        val recentCounterparties = transactions
+            .map { it.splitCounterparty.trim() }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(8)
+
         DebitUiState(
             currentYearMonth = selectedYM,
             availableMonths = allMonths,
@@ -435,6 +491,13 @@ class DebitViewModel(
             todayExpense = todayExp,
             totalBudgetLimit = totalBgt,
             categoryExpenses = catExpenses,
+            categoryBudgets = categoryBudgetsMap,
+            netWorthSummary = netWorthSummary,
+            availableAccountNames = mergedAccountNames,
+            pendingReceivableItems = pendingReceivableItems,
+            settledReceivableItems = settledReceivableItems,
+            pendingReceivablesTotal = netWorthSummary.pendingReceivables,
+            recentSplitCounterparties = recentCounterparties,
             themeColor = themeColor,
             isDarkMode = prefsTuple.isDarkMode,
             appLanguage = language,
@@ -458,7 +521,8 @@ class DebitViewModel(
             autoBackupEnabled = autoBackupOn,
             lastAutoBackupTime = lastBackupTime,
             isInitialized = initialized,
-            isConfirmDeleteEnabled = prefsTuple.confirmDeleteOn
+            isConfirmDeleteEnabled = prefsTuple.confirmDeleteOn,
+            savingsGoals = savingsGoals
         )
     }.stateIn(
         scope = viewModelScope,
@@ -469,14 +533,15 @@ class DebitViewModel(
             isDarkMode = settingsPrefs.isDarkMode(),
             appLanguage = settingsPrefs.getLanguage(),
             isBetaTestingEnabled = settingsPrefs.isBetaTestingEnabled(),
-            isThemePaletteEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isThemePaletteEnabled(),
+            isThemePaletteEnabled = settingsPrefs.isThemePaletteEnabled(),
             customColorHex = settingsPrefs.getCustomColorHex(),
             isGooglePayListenerEnabled = settingsPrefs.isGooglePayListenerEnabled(),
             isDailyReminderEnabled = settingsPrefs.isDailyReminderEnabled(),
             reminderTimes = settingsPrefs.getReminderTimes(),
-            isIncomeTrackingEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isIncomeTrackingEnabled(),
-            isSubscriptionEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isSubscriptionEnabled(),
-            isMultiAccountEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isMultiAccountEnabled(),
+            isIncomeTrackingEnabled = settingsPrefs.isIncomeTrackingEnabled(),
+            isSearchEnabled = settingsPrefs.isSearchEnabled(),
+            isSubscriptionEnabled = settingsPrefs.isSubscriptionEnabled(),
+            isMultiAccountEnabled = settingsPrefs.isMultiAccountEnabled(),
             isModern3DUiEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isModern3DUiEnabled(),
             isDragDateReorderEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isDragDateReorderEnabled(),
             autoBackupEnabled = settingsPrefs.isAutoBackupEnabled(),
@@ -626,6 +691,11 @@ class DebitViewModel(
                     settingsPrefs.setModern3DUiEnabled(s.modern3DUi)
                     settingsPrefs.setDragDateReorderEnabled(s.dragDateReorder)
                     settingsPrefs.setAutoBackupEnabled(s.autoBackup)
+                    settingsPrefs.setThemePaletteEnabled(s.betaTesting && s.themePaletteEnabled)
+                    settingsPrefs.setCustomColorHex(s.customColorHex)
+                    if (s.accountConfigsRaw.isNotBlank()) {
+                        settingsPrefs.setAccountConfigsRaw(s.accountConfigsRaw)
+                    }
 
                     _themeColor.value = color
                     _isDarkMode.value = s.isDarkMode
@@ -642,6 +712,9 @@ class DebitViewModel(
                     _modern3DUiEnabled.value = s.modern3DUi
                     _dragDateReorderEnabled.value = s.dragDateReorder
                     _autoBackupEnabled.value = s.autoBackup
+                    _themePaletteEnabled.value = s.themePaletteEnabled
+                    _customColorHex.value = s.customColorHex
+                    _accountConfigs.value = settingsPrefs.getAccountConfigs()
 
                     ReminderUtils.rescheduleAllReminders(getApplication())
                 }
@@ -672,42 +745,34 @@ class DebitViewModel(
         customColorHex: String? = _customColorHex.value
     ) {
         viewModelScope.launch {
-            val effIncome = betaTestingEnabled && incomeTrackingEnabled
-            val effSearch = betaTestingEnabled && searchEnabled
-            val effSub = betaTestingEnabled && subscriptionEnabled
-            val effMultiAcc = betaTestingEnabled && multiAccountEnabled
-            val effModern3D = betaTestingEnabled && modern3DUiEnabled
-            val effDragDate = betaTestingEnabled && dragDateReorderEnabled
-            val effThemePalette = themePaletteEnabled
-
             settingsPrefs.setThemeColor(color)
             settingsPrefs.setLanguage(language)
             settingsPrefs.setBetaTestingEnabled(betaTestingEnabled)
             settingsPrefs.setGooglePayListenerEnabled(googlePayListenerEnabled)
-            settingsPrefs.setIncomeTrackingEnabled(effIncome)
-            settingsPrefs.setSearchEnabled(effSearch)
-            settingsPrefs.setSubscriptionEnabled(effSub)
-            settingsPrefs.setMultiAccountEnabled(effMultiAcc)
-            settingsPrefs.setModern3DUiEnabled(effModern3D)
-            settingsPrefs.setDragDateReorderEnabled(effDragDate)
+            settingsPrefs.setIncomeTrackingEnabled(incomeTrackingEnabled)
+            settingsPrefs.setSearchEnabled(searchEnabled)
+            settingsPrefs.setSubscriptionEnabled(subscriptionEnabled)
+            settingsPrefs.setMultiAccountEnabled(multiAccountEnabled)
+            settingsPrefs.setModern3DUiEnabled(modern3DUiEnabled)
+            settingsPrefs.setDragDateReorderEnabled(dragDateReorderEnabled)
             settingsPrefs.setAutoBackupEnabled(autoBackupEnabled)
             settingsPrefs.setDarkMode(isDarkMode)
-            settingsPrefs.setThemePaletteEnabled(effThemePalette)
+            settingsPrefs.setThemePaletteEnabled(themePaletteEnabled)
             settingsPrefs.setCustomColorHex(customColorHex)
 
             _themeColor.value = color
             _appLanguage.value = language
             _betaTestingEnabled.value = betaTestingEnabled
             _googlePayListenerEnabled.value = googlePayListenerEnabled
-            _incomeTrackingEnabled.value = effIncome
-            _searchEnabled.value = effSearch
-            _subscriptionEnabled.value = effSub
-            _multiAccountEnabled.value = effMultiAcc
-            _modern3DUiEnabled.value = effModern3D
-            _dragDateReorderEnabled.value = effDragDate
+            _incomeTrackingEnabled.value = incomeTrackingEnabled
+            _searchEnabled.value = searchEnabled
+            _subscriptionEnabled.value = subscriptionEnabled
+            _multiAccountEnabled.value = multiAccountEnabled
+            _modern3DUiEnabled.value = modern3DUiEnabled
+            _dragDateReorderEnabled.value = dragDateReorderEnabled
             _autoBackupEnabled.value = autoBackupEnabled
             _isDarkMode.value = isDarkMode
-            _themePaletteEnabled.value = effThemePalette
+            _themePaletteEnabled.value = themePaletteEnabled
             _customColorHex.value = customColorHex
 
             repository.setBudget(
@@ -730,9 +795,22 @@ class DebitViewModel(
         locationName: String = "",
         deductFromPool: Boolean = false,
         accountName: String = "現金",
-        type: TransactionType = TransactionType.EXPENSE
+        type: TransactionType = TransactionType.EXPENSE,
+        receivableAmount: Double = 0.0,
+        reimbursedAmount: Double = 0.0,
+        splitCounterparty: String = ""
     ) {
         viewModelScope.launch {
+            val cleanReceivable = if (type == TransactionType.EXPENSE) {
+                receivableAmount.coerceIn(0.0, amount)
+            } else {
+                0.0
+            }
+            val cleanReimbursed = if (cleanReceivable > 0.0) {
+                reimbursedAmount.coerceIn(0.0, cleanReceivable)
+            } else {
+                0.0
+            }
             repository.addTransaction(
                 Transaction(
                     amount = amount,
@@ -742,7 +820,10 @@ class DebitViewModel(
                     date = date,
                     locationName = locationName,
                     deductFromPool = deductFromPool,
-                    accountName = accountName
+                    accountName = accountName,
+                    receivableAmount = cleanReceivable,
+                    reimbursedAmount = cleanReimbursed,
+                    splitCounterparty = if (cleanReceivable > 0.0) splitCounterparty.trim() else ""
                 )
             )
             BudgetWidgetProvider.updateAllWidgets(getApplication())
@@ -759,9 +840,23 @@ class DebitViewModel(
         locationName: String = "",
         deductFromPool: Boolean = false,
         accountName: String = "現金",
-        type: TransactionType = TransactionType.EXPENSE
+        type: TransactionType = TransactionType.EXPENSE,
+        receivableAmount: Double = 0.0,
+        reimbursedAmount: Double = 0.0,
+        splitCounterparty: String = "",
+        reimbursementTargetId: Long? = null
     ) {
         viewModelScope.launch {
+            val cleanReceivable = if (type == TransactionType.EXPENSE) {
+                receivableAmount.coerceIn(0.0, amount)
+            } else {
+                0.0
+            }
+            val cleanReimbursed = if (cleanReceivable > 0.0) {
+                reimbursedAmount.coerceIn(0.0, cleanReceivable)
+            } else {
+                0.0
+            }
             repository.updateTransaction(
                 Transaction(
                     id = id,
@@ -772,9 +867,73 @@ class DebitViewModel(
                     date = date,
                     locationName = locationName,
                     deductFromPool = deductFromPool,
-                    accountName = accountName
+                    accountName = accountName,
+                    receivableAmount = cleanReceivable,
+                    reimbursedAmount = cleanReimbursed,
+                    splitCounterparty = if (cleanReceivable > 0.0) splitCounterparty.trim() else splitCounterparty.trim(),
+                    reimbursementTargetId = reimbursementTargetId
                 )
             )
+            BudgetWidgetProvider.updateAllWidgets(getApplication())
+            triggerAutoBackup()
+        }
+    }
+
+    /**
+     * 一鍵收款沖銷（支援全額收齊或分批部分收款）：
+     * 1. 更新原代墊支出交易的 `reimbursedAmount`
+     * 2. 自動在指定入帳帳戶建立一筆「代墊回款」入帳紀錄（增加帳戶餘額，但不虛增月度薪資/收入統計）
+     */
+    fun settleReimbursement(
+        targetTransaction: Transaction,
+        settleAmount: Double,
+        receivingAccount: String,
+        extraNote: String = "",
+        dateMillis: Long = System.currentTimeMillis()
+    ) {
+        viewModelScope.launch {
+            val remaining = targetTransaction.remainingReceivable
+            val actualSettle = settleAmount.coerceIn(0.0, remaining)
+            if (actualSettle <= 0.005) return@launch
+
+            val updatedReimbursed = (targetTransaction.reimbursedAmount + actualSettle)
+                .coerceAtMost(targetTransaction.receivableAmount)
+
+            repository.updateTransaction(
+                targetTransaction.copy(reimbursedAmount = updatedReimbursed)
+            )
+
+            val isZh = _appLanguage.value == AppLanguage.ZH
+            val whoPart = targetTransaction.splitCounterparty.trim()
+            val baseDesc = buildString {
+                if (isZh) {
+                    append("沖銷代墊")
+                    if (whoPart.isNotBlank()) append(" ($whoPart)")
+                    append("：${targetTransaction.category}")
+                } else {
+                    append("Reimbursed")
+                    if (whoPart.isNotBlank()) append(" ($whoPart)")
+                    append(": ${targetTransaction.category}")
+                }
+                if (extraNote.isNotBlank()) {
+                    append(" • ${extraNote.trim()}")
+                }
+            }
+
+            repository.addTransaction(
+                Transaction(
+                    amount = actualSettle,
+                    category = "代墊回款",
+                    type = TransactionType.INCOME,
+                    date = dateMillis,
+                    note = baseDesc,
+                    deductFromPool = true,
+                    accountName = receivingAccount.ifBlank { "現金" },
+                    splitCounterparty = whoPart,
+                    reimbursementTargetId = targetTransaction.id
+                )
+            )
+
             BudgetWidgetProvider.updateAllWidgets(getApplication())
             triggerAutoBackup()
         }
@@ -791,6 +950,14 @@ class DebitViewModel(
 
     fun deleteTransaction(transaction: Transaction) {
         viewModelScope.launch {
+            val targetParentId = transaction.reimbursementTargetId
+            if (targetParentId != null) {
+                val parent = repository.allTransactions.first().find { it.id == targetParentId }
+                if (parent != null && parent.hasSplitBill) {
+                    val rolledBack = (parent.reimbursedAmount - transaction.amount).coerceAtLeast(0.0)
+                    repository.updateTransaction(parent.copy(reimbursedAmount = rolledBack))
+                }
+            }
             repository.deleteTransaction(transaction)
             BudgetWidgetProvider.updateAllWidgets(getApplication())
             triggerAutoBackup()
@@ -826,12 +993,41 @@ class DebitViewModel(
                     billingMinute = billingMinute
                 )
             )
+            triggerAutoBackup()
         }
     }
 
     fun deleteSubscription(subscription: Subscription) {
         viewModelScope.launch {
             repository.deleteSubscription(subscription)
+            triggerAutoBackup()
+        }
+    }
+
+    fun addSavingsGoal(title: String, targetAmount: Double, currentAmount: Double = 0.0) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.addSavingsGoal(
+                SavingsGoal(
+                    title = title,
+                    targetAmount = targetAmount,
+                    currentAmount = currentAmount
+                )
+            )
+            triggerAutoBackup()
+        }
+    }
+
+    fun updateSavingsGoal(savingsGoal: SavingsGoal) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateSavingsGoal(savingsGoal)
+            triggerAutoBackup()
+        }
+    }
+
+    fun deleteSavingsGoal(savingsGoal: SavingsGoal) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteSavingsGoal(savingsGoal)
+            triggerAutoBackup()
         }
     }
 
@@ -850,6 +1046,46 @@ class DebitViewModel(
         settingsPrefs.addCustomSubCategory(category, subCategory)
     }
 
+    fun getCustomCategories(isIncome: Boolean = false): List<String> {
+        return settingsPrefs.getCustomCategories(isIncome)
+    }
+
+    fun addCustomCategory(isIncome: Boolean = false, categoryName: String) {
+        settingsPrefs.addCustomCategory(isIncome, categoryName)
+    }
+
+    fun removeCustomCategory(isIncome: Boolean = false, categoryName: String) {
+        settingsPrefs.removeCustomCategory(isIncome, categoryName)
+    }
+
+    fun upsertAccountConfig(
+        name: String,
+        initialBalance: Double,
+        includeInNetWorth: Boolean,
+        kind: AccountKind
+    ) {
+        viewModelScope.launch {
+            settingsPrefs.upsertAccountConfig(
+                AccountConfig(
+                    name = name.trim(),
+                    initialBalance = initialBalance,
+                    includeInNetWorth = includeInNetWorth,
+                    kind = kind
+                )
+            )
+            _accountConfigs.value = settingsPrefs.getAccountConfigs()
+            triggerAutoBackup()
+        }
+    }
+
+    fun deleteAccountConfig(name: String) {
+        viewModelScope.launch {
+            settingsPrefs.removeAccountConfig(name)
+            _accountConfigs.value = settingsPrefs.getAccountConfigs()
+            triggerAutoBackup()
+        }
+    }
+
     fun setBudgetLimit(amountLimit: Double) {
         viewModelScope.launch {
             repository.setBudget(
@@ -860,6 +1096,39 @@ class DebitViewModel(
                 )
             )
             BudgetWidgetProvider.updateAllWidgets(getApplication())
+            triggerAutoBackup()
+        }
+    }
+
+    fun setCategoryBudget(category: String, amountLimit: Double) {
+        viewModelScope.launch {
+            val all = repository.allBudgets.first()
+            val existing = all.find { it.category == category }
+            if (amountLimit <= 0.0) {
+                if (existing != null) {
+                    repository.deleteBudget(existing)
+                }
+            } else {
+                repository.setBudget(
+                    Budget(
+                        id = existing?.id ?: 0,
+                        category = category,
+                        amountLimit = amountLimit,
+                        yearMonth = "GLOBAL"
+                    )
+                )
+            }
+            triggerAutoBackup()
+        }
+    }
+
+    fun deleteCategoryBudget(category: String) {
+        viewModelScope.launch {
+            val all = repository.allBudgets.first()
+            val existing = all.find { it.category == category }
+            if (existing != null) {
+                repository.deleteBudget(existing)
+            }
             triggerAutoBackup()
         }
     }

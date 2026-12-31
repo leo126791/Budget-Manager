@@ -1,5 +1,6 @@
 package com.example.debit.ui.dialogs
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,31 +29,31 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.Transaction
 import com.example.debit.data.TransactionType
 import com.example.debit.ui.screens.DateGroup
+import com.example.debit.ui.theme.DebitDesign
+import com.example.debit.ui.theme.tabular
 import com.example.debit.ui.utils.AppStrings
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.getCategoryIcon
-import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 @Composable
 fun DailyBreakdownDialog(
@@ -65,13 +66,14 @@ fun DailyBreakdownDialog(
     onDismissRequest: () -> Unit
 ) {
     val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
     val calendar = Calendar.getInstance()
     val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
     val dailyBudgetLimit = if (totalBudgetLimit > 0) totalBudgetLimit / daysInMonth else 0.0
 
     val activeDaysCount = dateGroups.size
     val dailyAverage = if (activeDaysCount > 0) totalExpense / activeDaysCount else 0.0
-    val maxDailyExpense = dateGroups.maxOfOrNull { it.totalDailyExpense } ?: 0.0
+    val maxDailyExpense = (dateGroups.maxOfOrNull { it.totalDailyExpense } ?: 0.0).coerceAtLeast(0.0)
 
     val monthFormatted = if (isZh) {
         currentYearMonth.replace("-", "年") + "月"
@@ -88,15 +90,14 @@ fun DailyBreakdownDialog(
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            color = ext.cardSurface,
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp)
             ) {
-                // Dialog Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,10 +105,10 @@ fun DailyBreakdownDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.size(42.dp)
                         ) {
@@ -116,7 +117,7 @@ fun DailyBreakdownDialog(
                                     imageVector = Icons.Default.FormatListNumbered,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
@@ -124,10 +125,7 @@ fun DailyBreakdownDialog(
                         Column {
                             Text(
                                 text = "$monthFormatted " + AppStrings.get("daily_breakdown_title", language),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                )
+                                style = MaterialTheme.typography.titleLarge
                             )
                             Text(
                                 text = if (isZh) "點擊任何紀錄即可進行編輯" else "Tap any record to edit",
@@ -137,7 +135,7 @@ fun DailyBreakdownDialog(
                         }
                     }
 
-                    IconButton(onClick = onDismissRequest) {
+                    IconButton(onClick = onDismissRequest, modifier = Modifier.size(44.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = AppStrings.get("close", language)
@@ -147,18 +145,16 @@ fun DailyBreakdownDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Monthly Summary Overview Bar
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                    )
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardElevated),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(vertical = 14.dp, horizontal = 12.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -171,8 +167,8 @@ fun DailyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$activeDaysCount " + AppStrings.get("days_unit", language),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -180,7 +176,7 @@ fun DailyBreakdownDialog(
                             modifier = Modifier
                                 .height(28.dp)
                                 .width(1.dp)
-                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                                .background(ext.cardBorder)
                         )
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -192,7 +188,7 @@ fun DailyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$${String.format(Locale.getDefault(), "%,.0f", dailyAverage)}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.tabular(),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -201,7 +197,7 @@ fun DailyBreakdownDialog(
                             modifier = Modifier
                                 .height(28.dp)
                                 .width(1.dp)
-                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                                .background(ext.cardBorder)
                         )
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -213,8 +209,8 @@ fun DailyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$${String.format(Locale.getDefault(), "%,.0f", maxDailyExpense)}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.error
+                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                color = ext.expense
                             )
                         }
                     }
@@ -222,7 +218,6 @@ fun DailyBreakdownDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Itemized List by Date
                 if (dateGroups.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -239,20 +234,18 @@ fun DailyBreakdownDialog(
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(dateGroups, key = { it.dateKey }) { dateGroup ->
                             val isDayOverBudget = dailyBudgetLimit > 0 && dateGroup.totalDailyExpense > dailyBudgetLimit
 
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                )
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = ext.cardElevated),
+                                border = BorderStroke(1.dp, ext.cardBorder)
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    // Date Group Header Bar
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -279,7 +272,7 @@ fun DailyBreakdownDialog(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
-                                            if (dailyBudgetLimit > 0) {
+                                            if (dailyBudgetLimit > 0 && dateGroup.totalDailyExpense >= 0) {
                                                 val diff = dateGroup.totalDailyExpense - dailyBudgetLimit
                                                 val diffText = if (isDayOverBudget)
                                                     "+$${String.format(Locale.getDefault(), "%,.0f", diff)}"
@@ -288,30 +281,40 @@ fun DailyBreakdownDialog(
 
                                                 Surface(
                                                     shape = RoundedCornerShape(8.dp),
-                                                    color = if (isDayOverBudget) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
+                                                    color = if (isDayOverBudget) ext.expenseContainer else ext.incomeContainer
                                                 ) {
                                                     Text(
                                                         text = diffText,
-                                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                        color = if (isDayOverBudget) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+                                                        style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                                                        color = if (isDayOverBudget) ext.expense else ext.income,
                                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                                                     )
                                                 }
                                             }
 
+                                            val dailyNetText = if (dateGroup.totalDailyExpense < 0) {
+                                                "+$${String.format(Locale.getDefault(), "%,.0f", abs(dateGroup.totalDailyExpense))}"
+                                            } else {
+                                                "$${String.format(Locale.getDefault(), "%,.0f", dateGroup.totalDailyExpense)}"
+                                            }
+                                            val dailyNetColor = when {
+                                                dateGroup.totalDailyExpense < 0 -> ext.income
+                                                isDayOverBudget -> ext.expense
+                                                else -> MaterialTheme.colorScheme.primary
+                                            }
+
                                             Text(
-                                                text = "$${String.format(Locale.getDefault(), "%,.0f", dateGroup.totalDailyExpense)}",
-                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = if (isDayOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                                                text = dailyNetText,
+                                                style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                                                color = dailyNetColor
                                             )
                                         }
                                     }
 
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    HorizontalDivider(color = ext.cardBorder)
+                                    Spacer(modifier = Modifier.height(8.dp))
 
-                                    // Itemized Transactions on this Day
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         dateGroup.transactions.forEach { tx ->
                                             Surface(
@@ -319,12 +322,13 @@ fun DailyBreakdownDialog(
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(12.dp))
                                                     .clickable { onEditTransaction(tx) },
-                                                color = MaterialTheme.colorScheme.surface
+                                                color = ext.cardSurface,
+                                                border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.6f))
                                             ) {
                                                 Row(
                                                     modifier = Modifier
                                                         .fillMaxWidth()
-                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                        .padding(horizontal = 12.dp, vertical = 10.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
                                                     horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
@@ -333,15 +337,15 @@ fun DailyBreakdownDialog(
                                                         modifier = Modifier.weight(1f)
                                                     ) {
                                                         Surface(
-                                                            shape = CircleShape,
-                                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                                            shape = RoundedCornerShape(10.dp),
+                                                            color = MaterialTheme.colorScheme.primaryContainer,
                                                             modifier = Modifier.size(34.dp)
                                                         ) {
                                                             Box(contentAlignment = Alignment.Center) {
                                                                 Icon(
                                                                     imageVector = getCategoryIcon(tx.category),
                                                                     contentDescription = null,
-                                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                                                     modifier = Modifier.size(18.dp)
                                                                 )
                                                             }
@@ -352,16 +356,22 @@ fun DailyBreakdownDialog(
                                                         Column {
                                                             Text(
                                                                 text = AppStrings.getCategoryName(tx.category, language),
-                                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
+                                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                                color = MaterialTheme.colorScheme.onSurface
                                                             )
 
                                                             val timeStr = DateFormatUtils.formatHM(Date(tx.date))
                                                             val localizedNote = tx.note.split(" • ").joinToString(" • ") { AppStrings.getSubCategoryName(it, language) }
-                                                            val detailText = when {
+                                                            val splitHint = if (tx.hasSplitBill) {
+                                                                if (isZh) "自付 $${String.format(Locale.getDefault(), "%,.0f", tx.personalExpenseAmount)}"
+                                                                else "Own $${String.format(Locale.getDefault(), "%,.0f", tx.personalExpenseAmount)}"
+                                                            } else ""
+                                                            val baseDetail = when {
                                                                 localizedNote.isNotBlank() -> "$timeStr • $localizedNote"
-                                                                tx.locationName.isNotBlank() -> "$timeStr • 📍 ${tx.locationName}"
+                                                                tx.locationName.isNotBlank() -> "$timeStr • ${tx.locationName}"
                                                                 else -> timeStr
                                                             }
+                                                            val detailText = if (splitHint.isNotEmpty()) "$baseDetail • $splitHint" else baseDetail
 
                                                             Text(
                                                                 text = detailText,
@@ -373,22 +383,29 @@ fun DailyBreakdownDialog(
                                                         }
                                                     }
 
-                                                    val isIncome = tx.type == TransactionType.INCOME
-                                                    val sign = if (isIncome) "+" else "-"
-                                                    val amountColor = if (isIncome) Color(0xFF059669) else MaterialTheme.colorScheme.onSurface
+                                                    val sign = when (tx.type) {
+                                                        TransactionType.INCOME -> "+"
+                                                        TransactionType.TRANSFER -> "⇄ "
+                                                        TransactionType.EXPENSE -> "-"
+                                                    }
+                                                    val amountColor = when (tx.type) {
+                                                        TransactionType.INCOME -> ext.income
+                                                        TransactionType.TRANSFER -> ext.transfer
+                                                        TransactionType.EXPENSE -> MaterialTheme.colorScheme.onSurface
+                                                    }
 
                                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                                         Text(
                                                             text = "$sign$${String.format(Locale.getDefault(), "%,.0f", tx.amount)}",
-                                                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                            style = MaterialTheme.typography.bodyLarge.tabular().copy(fontWeight = FontWeight.Bold),
                                                             color = amountColor
                                                         )
-                                                        Spacer(modifier = Modifier.width(4.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
                                                         Icon(
                                                             imageVector = Icons.Default.Edit,
                                                             contentDescription = "Edit",
-                                                            tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                                                            modifier = Modifier.size(14.dp)
+                                                            tint = MaterialTheme.colorScheme.outline,
+                                                            modifier = Modifier.size(15.dp)
                                                         )
                                                     }
                                                 }
@@ -401,16 +418,17 @@ fun DailyBreakdownDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Bottom Close Button
-                TextButton(
+                OutlinedButton(
                     onClick = onDismissRequest,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, ext.cardBorder),
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text(
                         text = AppStrings.get("close", language),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }

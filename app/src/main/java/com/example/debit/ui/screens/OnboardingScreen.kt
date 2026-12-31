@@ -1,6 +1,7 @@
 package com.example.debit.ui.screens
 
 import android.Manifest
+import android.app.Activity
 import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,7 +12,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,6 +68,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,24 +79,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.AppThemeColor
 import com.example.debit.data.SettingsPreferences
 import com.example.debit.receiver.DailyReminderReceiver
 import com.example.debit.service.PaymentNotificationListenerService
 import com.example.debit.ui.DebitViewModel
+import com.example.debit.ui.theme.DebitDesign
 import com.example.debit.ui.theme.DebitTheme
+import com.example.debit.ui.theme.tabular
+import com.example.debit.ui.utils.DebitSprings
 import com.example.debit.ui.utils.bouncyClickable
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -105,6 +110,7 @@ fun OnboardingScreen(
     viewModel: DebitViewModel
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val coroutineScope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
 
@@ -122,6 +128,17 @@ fun OnboardingScreen(
 
     val isZh = selectedLanguage == AppLanguage.ZH
     val pagerState = rememberPagerState(pageCount = { 4 })
+
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window
+            if (window != null) {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = !isDarkMode
+                controller.isAppearanceLightNavigationBars = !isDarkMode
+            }
+        }
+    }
 
     val postNotificationLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -146,6 +163,9 @@ fun OnboardingScreen(
     }
 
     DebitTheme(darkTheme = isDarkMode, themeColor = selectedTheme) {
+        val ext = DebitDesign.colors
+        val primary = MaterialTheme.colorScheme.primary
+
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
@@ -156,11 +176,11 @@ fun OnboardingScreen(
                     .statusBarsPadding()
                     .navigationBarsPadding()
             ) {
-                // Top Navigation Bar (Back, Dots Indicator, Skip)
+                // Top Navigation Bar (Back, M3E Morphing Pill Indicator, Skip)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -170,7 +190,8 @@ fun OnboardingScreen(
                                 coroutineScope.launch {
                                     pagerState.animateScrollToPage(pagerState.currentPage - 1)
                                 }
-                            }
+                            },
+                            modifier = Modifier.size(48.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -182,27 +203,26 @@ fun OnboardingScreen(
                         Spacer(modifier = Modifier.size(48.dp))
                     }
 
-                    // Modern Pill Indicator
+                    // M3E Spring-Morphing Pill Indicator
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         repeat(4) { index ->
                             val isSelected = pagerState.currentPage == index
                             val width by animateDpAsState(
-                                targetValue = if (isSelected) 24.dp else 8.dp,
-                                animationSpec = tween(300),
+                                targetValue = if (isSelected) 28.dp else 8.dp,
+                                animationSpec = DebitSprings.expressiveSpatial(),
                                 label = "dotWidth"
                             )
                             val color by animateColorAsState(
-                                targetValue = if (isSelected) selectedTheme.primaryColor
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                                animationSpec = tween(300),
+                                targetValue = if (isSelected) primary else ext.cardBorder,
+                                animationSpec = DebitSprings.smoothUtility(),
                                 label = "dotColor"
                             )
                             Box(
                                 modifier = Modifier
-                                    .height(7.dp)
+                                    .height(8.dp)
                                     .width(width)
                                     .clip(CircleShape)
                                     .background(color)
@@ -225,8 +245,8 @@ fun OnboardingScreen(
                         ) {
                             Text(
                                 text = if (isZh) "跳過" else "Skip",
-                                color = selectedTheme.primaryColor,
-                                fontWeight = FontWeight.SemiBold,
+                                color = primary,
+                                fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
                         }
@@ -247,12 +267,10 @@ fun OnboardingScreen(
                             selectedLanguage = selectedLanguage,
                             onLanguageSelected = { selectedLanguage = it },
                             isDarkMode = isDarkMode,
-                            onDarkModeSelected = { isDarkMode = it },
-                            selectedTheme = selectedTheme
+                            onDarkModeSelected = { isDarkMode = it }
                         )
                         1 -> OnboardingAutoTrackingPage(
                             selectedLanguage = selectedLanguage,
-                            selectedTheme = selectedTheme,
                             enabled = googlePayListenerState,
                             onToggle = { enabled ->
                                 googlePayListenerState = enabled
@@ -268,7 +286,6 @@ fun OnboardingScreen(
                         )
                         2 -> OnboardingBudgetAndReminderPage(
                             selectedLanguage = selectedLanguage,
-                            selectedTheme = selectedTheme,
                             budget = budgetInput,
                             onBudgetChange = { budgetInput = it },
                             reminderEnabled = dailyReminderState,
@@ -296,7 +313,6 @@ fun OnboardingScreen(
                         )
                         3 -> OnboardingSummaryPage(
                             selectedLanguage = selectedLanguage,
-                            selectedTheme = selectedTheme,
                             isDarkMode = isDarkMode,
                             budget = budgetInput,
                             autoTrackingEnabled = googlePayListenerState,
@@ -309,7 +325,7 @@ fun OnboardingScreen(
                     }
                 }
 
-                // Bottom Action Button Area
+                // Bottom Action Button Area (M3E 56dp Pill CTA)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -326,11 +342,11 @@ fun OnboardingScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(54.dp)
-                                .shadow(8.dp, shape = RoundedCornerShape(16.dp)),
-                            shape = RoundedCornerShape(16.dp),
+                                .height(56.dp),
+                            shape = RoundedCornerShape(28.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = selectedTheme.primaryColor
+                                containerColor = primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Row(
@@ -340,16 +356,13 @@ fun OnboardingScreen(
                                 Text(
                                     text = if (isZh) "下一步" else "Next Step",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 16.sp
-                                    ),
-                                    color = Color.White
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                                     contentDescription = null,
-                                    tint = Color.White,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -371,11 +384,11 @@ fun OnboardingScreen(
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(56.dp)
-                                .shadow(12.dp, shape = RoundedCornerShape(18.dp)),
-                            shape = RoundedCornerShape(18.dp),
+                                .height(56.dp),
+                            shape = RoundedCornerShape(28.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = selectedTheme.primaryColor
+                                containerColor = primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Row(
@@ -385,23 +398,45 @@ fun OnboardingScreen(
                                 Icon(
                                     imageVector = Icons.Default.RocketLaunch,
                                     contentDescription = null,
-                                    tint = Color.White,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = if (isZh) "開始使用 Budget Manager" else "Get Started with Budget Manager",
                                     style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 17.sp
-                                    ),
-                                    color = Color.White
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 )
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingHeroSquircle(icon: ImageVector) {
+    val ext = DebitDesign.colors
+    Surface(
+        modifier = Modifier.size(88.dp),
+        shape = RoundedCornerShape(28.dp),
+        border = BorderStroke(1.dp, ext.heroCardBorder),
+        color = Color.Transparent
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Brush.linearGradient(listOf(ext.heroStart, ext.heroEnd))),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = ext.heroAccent,
+                modifier = Modifier.size(44.dp)
+            )
         }
     }
 }
@@ -414,10 +449,11 @@ private fun OnboardingWelcomePage(
     selectedLanguage: AppLanguage,
     onLanguageSelected: (AppLanguage) -> Unit,
     isDarkMode: Boolean,
-    onDarkModeSelected: (Boolean) -> Unit,
-    selectedTheme: AppThemeColor
+    onDarkModeSelected: (Boolean) -> Unit
 ) {
     val isZh = selectedLanguage == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
 
     Column(
         modifier = Modifier
@@ -426,38 +462,13 @@ private fun OnboardingWelcomePage(
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Hero Visual
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .shadow(12.dp, shape = CircleShape)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            selectedTheme.primaryColor,
-                            selectedTheme.primaryColor.copy(alpha = 0.75f)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountBalanceWallet,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(48.dp)
-            )
-        }
+        OnboardingHeroSquircle(Icons.Default.AccountBalanceWallet)
 
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = if (isZh) "歡迎來到 Budget Manager" else "Welcome to Budget Manager",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp
-            ),
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -465,35 +476,33 @@ private fun OnboardingWelcomePage(
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = if (isZh) "極致簡約 · 3D 質感 · 智慧省心理財" else "Minimal, 3D Organic Design & Smart Finance",
+            text = if (isZh) "極致簡約 · 層次工藝 · 智慧省心理財" else "Editorial Clarity · Layered Depth · Smart Finance",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
 
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
-        // Step 1: Language Selection Card
+        // Step 1: Language Selection Card (Solid Stepped Surface)
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Translate,
                         contentDescription = null,
-                        tint = selectedTheme.primaryColor,
+                        tint = primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isZh) "選擇語言 (Language)" else "Select Language",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
 
@@ -508,36 +517,33 @@ private fun OnboardingWelcomePage(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
+                                .clip(RoundedCornerShape(16.dp))
                                 .bouncyClickable { onLanguageSelected(lang) }
                                 .border(
                                     width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) selectedTheme.primaryColor
-                                    else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                    shape = RoundedCornerShape(14.dp)
+                                    color = if (isSelected) primary else ext.cardBorder,
+                                    shape = RoundedCornerShape(16.dp)
                                 ),
-                            color = if (isSelected) selectedTheme.containerColor
-                            else MaterialTheme.colorScheme.surface
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else ext.cardElevated
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 12.dp, horizontal = 12.dp),
+                                    .padding(vertical = 13.dp, horizontal = 12.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = lang.displayName,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (isSelected) selectedTheme.primaryColor
-                                    else MaterialTheme.colorScheme.onSurface
+                                    color = if (isSelected) primary else MaterialTheme.colorScheme.onSurface
                                 )
                                 if (isSelected) {
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Icon(
                                         imageVector = Icons.Default.Check,
                                         contentDescription = null,
-                                        tint = selectedTheme.primaryColor,
+                                        tint = primary,
                                         modifier = Modifier.size(18.dp)
                                     )
                                 }
@@ -548,29 +554,27 @@ private fun OnboardingWelcomePage(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Step 2: Appearance Mode (Light / Dark) Selection Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (isDarkMode) Icons.Default.DarkMode else Icons.Default.LightMode,
                         contentDescription = null,
-                        tint = selectedTheme.primaryColor,
+                        tint = primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isZh) "色彩外觀 (Appearance)" else "Appearance",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
 
@@ -585,16 +589,14 @@ private fun OnboardingWelcomePage(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .bouncyClickable { onDarkModeSelected(false) }
                             .border(
                                 width = if (isLightSelected) 2.dp else 1.dp,
-                                color = if (isLightSelected) selectedTheme.primaryColor
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(14.dp)
+                                color = if (isLightSelected) primary else ext.cardBorder,
+                                shape = RoundedCornerShape(16.dp)
                             ),
-                        color = if (isLightSelected) selectedTheme.containerColor
-                        else MaterialTheme.colorScheme.surface
+                        color = if (isLightSelected) MaterialTheme.colorScheme.primaryContainer else ext.cardElevated
                     ) {
                         Column(
                             modifier = Modifier
@@ -606,7 +608,7 @@ private fun OnboardingWelcomePage(
                             Icon(
                                 imageVector = Icons.Default.LightMode,
                                 contentDescription = null,
-                                tint = if (isLightSelected) selectedTheme.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isLightSelected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -614,11 +616,11 @@ private fun OnboardingWelcomePage(
                                 text = if (isZh) "亮色外觀" else "Light Mode",
                                 fontWeight = if (isLightSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
-                                color = if (isLightSelected) selectedTheme.primaryColor else MaterialTheme.colorScheme.onSurface
+                                color = if (isLightSelected) primary else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = if (isZh) "清新明亮" else "Clean & Bright",
+                                text = if (isZh) "溫潤明亮" else "Warm & Crisp",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -630,16 +632,14 @@ private fun OnboardingWelcomePage(
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(RoundedCornerShape(16.dp))
                             .bouncyClickable { onDarkModeSelected(true) }
                             .border(
                                 width = if (isDarkSelected) 2.dp else 1.dp,
-                                color = if (isDarkSelected) selectedTheme.primaryColor
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                                shape = RoundedCornerShape(14.dp)
+                                color = if (isDarkSelected) primary else ext.cardBorder,
+                                shape = RoundedCornerShape(16.dp)
                             ),
-                        color = if (isDarkSelected) selectedTheme.containerColor
-                        else MaterialTheme.colorScheme.surface
+                        color = if (isDarkSelected) MaterialTheme.colorScheme.primaryContainer else ext.cardElevated
                     ) {
                         Column(
                             modifier = Modifier
@@ -651,7 +651,7 @@ private fun OnboardingWelcomePage(
                             Icon(
                                 imageVector = Icons.Default.DarkMode,
                                 contentDescription = null,
-                                tint = if (isDarkSelected) selectedTheme.primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (isDarkSelected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.height(6.dp))
@@ -659,11 +659,11 @@ private fun OnboardingWelcomePage(
                                 text = if (isZh) "深色外觀" else "Dark Mode",
                                 fontWeight = if (isDarkSelected) FontWeight.Bold else FontWeight.Medium,
                                 fontSize = 14.sp,
-                                color = if (isDarkSelected) selectedTheme.primaryColor else MaterialTheme.colorScheme.onSurface
+                                color = if (isDarkSelected) primary else MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = if (isZh) "深邃護眼" else "Easy on Eyes",
+                                text = if (isZh) "曜石護眼" else "Obsidian Depth",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -683,12 +683,13 @@ private fun OnboardingWelcomePage(
 @Composable
 private fun OnboardingAutoTrackingPage(
     selectedLanguage: AppLanguage,
-    selectedTheme: AppThemeColor,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val isZh = selectedLanguage == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
     val isPermissionGranted = PaymentNotificationListenerService.isPermissionGranted(context)
 
     Column(
@@ -698,38 +699,13 @@ private fun OnboardingAutoTrackingPage(
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Hero Visual
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .shadow(12.dp, shape = CircleShape)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color(0xFF059669),
-                            Color(0xFF10B981)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.CreditCard,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(48.dp)
-            )
-        }
+        OnboardingHeroSquircle(Icons.Default.CreditCard)
 
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = if (isZh) "Google Pay & LINE Pay 自動記帳" else "Smart Payment Auto-Tracking",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp
-            ),
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -751,11 +727,9 @@ private fun OnboardingAutoTrackingPage(
         // Feature Highlights Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -763,45 +737,46 @@ private fun OnboardingAutoTrackingPage(
             ) {
                 FeatureRow(
                     icon = Icons.Default.CheckCircle,
-                    tint = Color(0xFF3B82F6),
+                    tint = ext.transfer,
+                    container = ext.transferContainer,
                     title = if (isZh) "Google Pay / Google 錢包" else "Google Pay & Wallet",
                     description = if (isZh) "實體刷卡感應與線上付款通知即時精準捕捉" else "Real-time capture for tap-to-pay and online orders."
                 )
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                HorizontalDivider(color = ext.cardBorder)
 
                 FeatureRow(
                     icon = Icons.Default.CheckCircle,
-                    tint = Color(0xFF10B981),
+                    tint = ext.income,
+                    container = ext.incomeContainer,
                     title = if (isZh) "LINE Pay 條碼與線上支付" else "LINE Pay Notifications",
                     description = if (isZh) "自動解析 LINE Pay 扣款資訊，無縫記錄" else "Effortless auto-logging for LINE Pay purchases."
                 )
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                HorizontalDivider(color = ext.cardBorder)
 
                 FeatureRow(
                     icon = Icons.Default.Security,
-                    tint = selectedTheme.primaryColor,
+                    tint = primary,
+                    container = MaterialTheme.colorScheme.primaryContainer,
                     title = if (isZh) "純本機安全分析" else "100% On-Device Privacy",
                     description = if (isZh) "所有通知僅於本機解析，嚴格過濾行銷推播與郵件" else "Strictly processed locally, safely ignoring promotions and emails."
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Switch Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(
-                containerColor = if (enabled) selectedTheme.containerColor.copy(alpha = 0.35f)
-                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                containerColor = if (enabled) MaterialTheme.colorScheme.primaryContainer else ext.cardSurface
             ),
             border = BorderStroke(
                 width = if (enabled) 1.5.dp else 1.dp,
-                color = if (enabled) selectedTheme.primaryColor.copy(alpha = 0.5f)
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.12f)
+                color = if (enabled) primary else ext.cardBorder
             )
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
@@ -813,7 +788,7 @@ private fun OnboardingAutoTrackingPage(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (isZh) "啟用自動捕捉記帳" else "Enable Payment Auto-Tracking",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -828,26 +803,22 @@ private fun OnboardingAutoTrackingPage(
                         onCheckedChange = onToggle,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = selectedTheme.primaryColor
+                            checkedTrackColor = primary
                         )
                     )
                 }
 
                 if (enabled) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f))
+                    HorizontalDivider(color = ext.cardBorder)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isPermissionGranted)
-                            Color(0xFF10B981).copy(alpha = 0.12f)
-                        else
-                            Color(0xFFF59E0B).copy(alpha = 0.15f),
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isPermissionGranted) ext.incomeContainer else ext.warningContainer,
                         border = BorderStroke(
                             1.dp,
-                            if (isPermissionGranted) Color(0xFF10B981).copy(alpha = 0.3f)
-                            else Color(0xFFF59E0B).copy(alpha = 0.4f)
+                            if (isPermissionGranted) ext.income.copy(alpha = 0.35f) else ext.warning.copy(alpha = 0.35f)
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -863,7 +834,7 @@ private fun OnboardingAutoTrackingPage(
                             Icon(
                                 imageVector = if (isPermissionGranted) Icons.Default.CheckCircle else Icons.Default.Warning,
                                 contentDescription = null,
-                                tint = if (isPermissionGranted) Color(0xFF10B981) else Color(0xFFD97706),
+                                tint = if (isPermissionGranted) ext.income else ext.warning,
                                 modifier = Modifier.size(20.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
@@ -874,14 +845,13 @@ private fun OnboardingAutoTrackingPage(
                                         if (isZh) "尚未開啟通知存取權限 (點此開啟)" else "Notification Access Required (Tap to open)"
                                     },
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isPermissionGranted) Color(0xFF047857) else Color(0xFFB45309)
+                                    color = if (isPermissionGranted) ext.income else ext.warning
                                 )
                                 if (!isPermissionGranted) {
                                     Text(
                                         text = if (isZh) "請在系統列表中允許 Budget Manager 存取通知" else "Please allow notification permission in system settings",
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 11.sp,
-                                        color = Color(0xFFB45309).copy(alpha = 0.85f)
+                                        color = ext.warning
                                     )
                                 }
                             }
@@ -901,7 +871,6 @@ private fun OnboardingAutoTrackingPage(
 @Composable
 private fun OnboardingBudgetAndReminderPage(
     selectedLanguage: AppLanguage,
-    selectedTheme: AppThemeColor,
     budget: String,
     onBudgetChange: (String) -> Unit,
     reminderEnabled: Boolean,
@@ -911,6 +880,8 @@ private fun OnboardingBudgetAndReminderPage(
     onTimeClick: () -> Unit
 ) {
     val isZh = selectedLanguage == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
 
     Column(
         modifier = Modifier
@@ -919,38 +890,13 @@ private fun OnboardingBudgetAndReminderPage(
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Hero Visual
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .shadow(12.dp, shape = CircleShape)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color(0xFF2563EB),
-                            Color(0xFF3B82F6)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Savings,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(48.dp)
-            )
-        }
+        OnboardingHeroSquircle(Icons.Default.Savings)
 
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = if (isZh) "預算規劃與貼心提醒" else "Budget & Daily Reminders",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 22.sp
-            ),
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -972,24 +918,22 @@ private fun OnboardingBudgetAndReminderPage(
         // Step 1: Monthly Budget Input Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.Savings,
                         contentDescription = null,
-                        tint = selectedTheme.primaryColor,
+                        tint = primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isZh) "每月支出目標金庫 ($)" else "Monthly Budget Limit ($)",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
 
@@ -1003,14 +947,15 @@ private fun OnboardingBudgetAndReminderPage(
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
+                    textStyle = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.Bold),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     prefix = { Text("$ ", fontWeight = FontWeight.Bold) },
                     suffix = { Text("TWD", style = MaterialTheme.typography.labelMedium) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = selectedTheme.primaryColor,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                        focusedBorderColor = primary,
+                        unfocusedBorderColor = ext.cardBorder
                     )
                 )
 
@@ -1026,24 +971,21 @@ private fun OnboardingBudgetAndReminderPage(
                         Surface(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(12.dp))
                                 .bouncyClickable { onBudgetChange(amount) },
-                            color = if (isSelected) selectedTheme.containerColor
-                            else MaterialTheme.colorScheme.surface,
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else ext.cardElevated,
                             border = BorderStroke(
                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) selectedTheme.primaryColor
-                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                                color = if (isSelected) primary else ext.cardBorder
                             )
                         ) {
                             Text(
                                 text = "$$amount",
-                                modifier = Modifier.padding(vertical = 8.dp),
+                                modifier = Modifier.padding(vertical = 10.dp),
                                 textAlign = TextAlign.Center,
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.labelMedium.tabular(),
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) selectedTheme.primaryColor
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                color = if (isSelected) primary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -1051,16 +993,14 @@ private fun OnboardingBudgetAndReminderPage(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Step 2: Daily Reminder Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
@@ -1076,13 +1016,13 @@ private fun OnboardingBudgetAndReminderPage(
                         Icon(
                             imageVector = Icons.Default.Notifications,
                             contentDescription = null,
-                            tint = selectedTheme.primaryColor,
+                            tint = primary,
                             modifier = Modifier.size(22.dp)
                         )
                         Column {
                             Text(
                                 text = if (isZh) "每日記帳提醒" else "Daily Expense Reminder",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                style = MaterialTheme.typography.titleMedium
                             )
                             Text(
                                 text = if (isZh) "固定時間提醒您記錄今天的小開銷" else "Get a friendly daily reminder to log expenses",
@@ -1097,14 +1037,14 @@ private fun OnboardingBudgetAndReminderPage(
                         onCheckedChange = onReminderToggle,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = selectedTheme.primaryColor
+                            checkedTrackColor = primary
                         )
                     )
                 }
 
                 if (reminderEnabled) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+                    HorizontalDivider(color = ext.cardBorder)
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Row(
@@ -1117,17 +1057,17 @@ private fun OnboardingBudgetAndReminderPage(
                                 "提醒時間：%02d:%02d".format(reminderHour, reminderMinute)
                             else
                                 "Time: %02d:%02d".format(reminderHour, reminderMinute),
-                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.bodyMedium.tabular().copy(fontWeight = FontWeight.Bold)
                         )
 
                         OutlinedButton(
                             onClick = onTimeClick,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, selectedTheme.primaryColor)
+                            shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(1.dp, primary)
                         ) {
                             Text(
                                 text = if (isZh) "變更時間" else "Change Time",
-                                color = selectedTheme.primaryColor,
+                                color = primary,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -1146,7 +1086,6 @@ private fun OnboardingBudgetAndReminderPage(
 @Composable
 private fun OnboardingSummaryPage(
     selectedLanguage: AppLanguage,
-    selectedTheme: AppThemeColor,
     isDarkMode: Boolean,
     budget: String,
     autoTrackingEnabled: Boolean,
@@ -1157,6 +1096,8 @@ private fun OnboardingSummaryPage(
     onConfirmDeleteToggle: (Boolean) -> Unit
 ) {
     val isZh = selectedLanguage == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
     val budgetValue = budget.toDoubleOrNull() ?: 0.0
 
     Column(
@@ -1166,38 +1107,13 @@ private fun OnboardingSummaryPage(
             .padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Hero Visual
-        Box(
-            modifier = Modifier
-                .size(92.dp)
-                .shadow(12.dp, shape = CircleShape)
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            selectedTheme.primaryColor,
-                            selectedTheme.primaryColor.copy(alpha = 0.75f)
-                        )
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.RocketLaunch,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(48.dp)
-            )
-        }
+        OnboardingHeroSquircle(Icons.Default.RocketLaunch)
 
         Spacer(modifier = Modifier.height(18.dp))
 
         Text(
             text = if (isZh) "一切準備就緒！" else "All Set & Ready!",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 24.sp
-            ),
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
         )
@@ -1219,11 +1135,9 @@ private fun OnboardingSummaryPage(
         // Configuration Overview Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(
                 modifier = Modifier.padding(18.dp),
@@ -1231,11 +1145,11 @@ private fun OnboardingSummaryPage(
             ) {
                 Text(
                     text = if (isZh) "初始設定總覽" else "Configuration Overview",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = selectedTheme.primaryColor
+                    style = MaterialTheme.typography.titleMedium,
+                    color = primary
                 )
 
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f))
+                HorizontalDivider(color = ext.cardBorder)
 
                 SummaryRow(
                     label = if (isZh) "顯示語言" else "Language",
@@ -1272,16 +1186,14 @@ private fun OnboardingSummaryPage(
             }
         }
 
-        Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Confirm Delete Safety Switch Card
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-            ),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.12f))
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(18.dp)) {
                 Row(
@@ -1292,7 +1204,7 @@ private fun OnboardingSummaryPage(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (isZh) "刪除前確認 (防誤觸)" else "Confirm Before Delete",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             text = if (isZh) "刪除記錄或訂閱時彈出確認對話框" else "Show confirmation dialog when deleting items",
@@ -1306,7 +1218,7 @@ private fun OnboardingSummaryPage(
                         onCheckedChange = onConfirmDeleteToggle,
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
-                            checkedTrackColor = selectedTheme.primaryColor
+                            checkedTrackColor = primary
                         )
                     )
                 }
@@ -1321,6 +1233,7 @@ private fun OnboardingSummaryPage(
 private fun FeatureRow(
     icon: ImageVector,
     tint: Color,
+    container: Color,
     title: String,
     description: String
 ) {
@@ -1329,24 +1242,24 @@ private fun FeatureRow(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(tint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
+        Surface(
+            modifier = Modifier.size(40.dp),
+            shape = RoundedCornerShape(12.dp),
+            color = container
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(20.dp)
-            )
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1363,8 +1276,7 @@ private fun FeatureRow(
 @Composable
 private fun SummaryRow(
     label: String,
-    value: String,
-    leadingDotColor: Color? = null
+    value: String
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -1376,23 +1288,10 @@ private fun SummaryRow(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (leadingDotColor != null) {
-                Box(
-                    modifier = Modifier
-                        .size(10.dp)
-                        .clip(CircleShape)
-                        .background(leadingDotColor)
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.tabular().copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface
+        )
     }
 }

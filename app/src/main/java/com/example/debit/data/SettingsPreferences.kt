@@ -225,4 +225,108 @@ class SettingsPreferences(context: Context) {
             prefs.edit().putStringSet("custom_subs_$category", current.toSet()).apply()
         }
     }
+
+    fun getCustomCategories(isIncome: Boolean = false): List<String> {
+        val key = if (isIncome) "custom_main_cats_income" else "custom_main_cats_expense"
+        val raw = prefs.getString(key, "") ?: ""
+        return raw.split("|").map { it.trim() }.filter { it.isNotBlank() }
+    }
+
+    fun addCustomCategory(isIncome: Boolean = false, categoryName: String) {
+        val trimmed = categoryName.trim()
+        if (trimmed.isBlank() || trimmed == "更多") return
+        val key = if (isIncome) "custom_main_cats_income" else "custom_main_cats_expense"
+        val current = getCustomCategories(isIncome).toMutableList()
+        if (!current.contains(trimmed)) {
+            current.add(trimmed)
+            prefs.edit().putString(key, current.joinToString("|")).apply()
+        }
+    }
+
+    fun removeCustomCategory(isIncome: Boolean = false, categoryName: String) {
+        val key = if (isIncome) "custom_main_cats_income" else "custom_main_cats_expense"
+        val current = getCustomCategories(isIncome).toMutableList()
+        if (current.remove(categoryName)) {
+            prefs.edit().putString(key, current.joinToString("|")).apply()
+        }
+    }
+
+    fun getAccountConfigsRaw(): String {
+        return prefs.getString("account_configs_v1", "") ?: ""
+    }
+
+    fun setAccountConfigsRaw(raw: String) {
+        prefs.edit().putString("account_configs_v1", raw).apply()
+    }
+
+    fun getAccountConfigs(): List<AccountConfig> {
+        val raw = getAccountConfigsRaw()
+        if (raw.isBlank()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            val result = mutableListOf<AccountConfig>()
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                val name = obj.optString("name", "").trim()
+                if (name.isNotBlank()) {
+                    val initialBalance = obj.optDouble("initialBalance", 0.0)
+                    val includeInNetWorth = obj.optBoolean("includeInNetWorth", true)
+                    val kindStr = obj.optString("kind", "")
+                    val kind = try {
+                        if (kindStr.isNotBlank()) AccountKind.valueOf(kindStr)
+                        else AccountCalculator.inferAccountKind(name)
+                    } catch (_: Exception) {
+                        AccountCalculator.inferAccountKind(name)
+                    }
+                    result.add(
+                        AccountConfig(
+                            name = name,
+                            initialBalance = initialBalance,
+                            includeInNetWorth = includeInNetWorth,
+                            kind = kind
+                        )
+                    )
+                }
+            }
+            result
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun saveAccountConfigs(configs: List<AccountConfig>) {
+        val arr = org.json.JSONArray()
+        configs.distinctBy { it.name }.forEach { cfg ->
+            val obj = org.json.JSONObject()
+            obj.put("name", cfg.name.trim())
+            obj.put("initialBalance", cfg.initialBalance)
+            obj.put("includeInNetWorth", cfg.includeInNetWorth)
+            obj.put("kind", cfg.kind.name)
+            arr.put(obj)
+        }
+        setAccountConfigsRaw(arr.toString())
+    }
+
+    fun upsertAccountConfig(config: AccountConfig) {
+        val trimmedName = config.name.trim()
+        if (trimmedName.isBlank()) return
+        val current = getAccountConfigs().toMutableList()
+        val idx = current.indexOfFirst { it.name == trimmedName }
+        val normalized = config.copy(name = trimmedName)
+        if (idx >= 0) {
+            current[idx] = normalized
+        } else {
+            current.add(normalized)
+        }
+        saveAccountConfigs(current)
+    }
+
+    fun removeAccountConfig(name: String) {
+        val current = getAccountConfigs().filterNot { it.name == name.trim() }
+        saveAccountConfigs(current)
+    }
+
+    fun getAvailableAccountNames(defaults: List<String>): List<String> {
+        return (getAccountConfigs().map { it.name } + defaults).distinct()
+    }
 }

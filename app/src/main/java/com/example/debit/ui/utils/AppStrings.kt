@@ -12,13 +12,30 @@ object AppStrings {
             "購物" -> "Shopping"
             "交通" -> "Transport"
             "醫療" -> "Medical"
-            "居住" -> "Housing"
+            "居住", "居家" -> "Home"
+            "進修" -> "Education"
+            "更多" -> "More"
             "其他" -> "Other"
             "薪水" -> "Salary"
             "獎金" -> "Bonus"
             "投資" -> "Investment"
             "兼職" -> "Part-time"
+            "零用錢" -> "Allowance"
+            "轉帳" -> "Transfer"
+            "代墊回款" -> "Reimbursement"
             else -> category
+        }
+    }
+
+    fun getAccountName(account: String, language: AppLanguage): String {
+        if (language == AppLanguage.ZH) return account
+        return when (account) {
+            "LINE Pay (中信)" -> "LINE Pay (CTBC)"
+            "現金" -> "Cash"
+            "信用卡" -> "Credit Card"
+            "銀行帳戶" -> "Bank Account"
+            "電子支付" -> "E-Wallet"
+            else -> account
         }
     }
 
@@ -73,7 +90,7 @@ object AppStrings {
     private fun getZhTw(key: String): String = when (key) {
         "vault_overview" -> "小金庫概況"
         "spent_this_month" -> "本月已花費"
-        "remaining_vault" -> "月度剩餘金庫"
+        "remaining_vault" -> "月度剩餘資金"
         "vault_usage" -> "金庫用量"
         "target_budget" -> "月預算目標"
         "daily_subtotal" -> "當日開銷小計"
@@ -104,8 +121,8 @@ object AppStrings {
         "spent" -> "已花費"
         "month_spent" -> "本月已花費"
         "today_spent" -> "今天已花費"
-        "remaining" -> "金庫還剩"
-        "month_remaining" -> "本月剩餘金庫"
+        "remaining" -> "資金還剩"
+        "month_remaining" -> "本月剩餘資金"
         "today_remaining" -> "今天還能花"
         "over_budget" -> "稍微超支囉"
         "month_over" -> "本月超支"

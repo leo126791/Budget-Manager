@@ -2,10 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
@@ -50,7 +47,7 @@
         <receiver
             android:name=".widget.BudgetWidgetProvider"
             android:exported="true"
-            android:label="預算圓餅圖小工具">
+            android:label="@string/widget_budget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -63,7 +60,7 @@
         <receiver
             android:name=".widget.QuickAddWidgetProvider"
             android:exported="true"
-            android:label="快速記帳小工具">
+            android:label="@string/widget_quick_add_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -72,10 +69,10 @@
                 android:resource="@xml/quick_add_widget_info" />
         </receiver>
 
-        <!-- Google Pay Notification Listener Service (Beta) -->
+        <!-- Payment Notification Listener Service (Beta) -->
         <service
             android:name=".service.PaymentNotificationListenerService"
-            android:label="Google Pay 消費自動記帳服務"
+            android:label="@string/payment_listener_service_label"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
             android:exported="true">
             <intent-filter>

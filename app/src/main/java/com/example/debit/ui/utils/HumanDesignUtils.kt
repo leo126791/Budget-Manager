@@ -1,9 +1,17 @@
 package com.example.debit.ui.utils
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
@@ -11,58 +19,78 @@ import com.example.debit.data.AppLanguage
 import java.util.Calendar
 
 /**
- * Custom Organic Shapes that break stiff symmetrical grids
+ * M3E Physics-Based Spring Tokens
  */
-val OrganicShapeLarge = RoundedCornerShape(
-    topStart = 28.dp,
-    topEnd = 12.dp,
-    bottomEnd = 24.dp,
-    bottomStart = 10.dp
-)
+object DebitSprings {
+    fun <T> expressiveSpatial() = spring<T>(
+        dampingRatio = 0.72f,
+        stiffness = 380f
+    )
 
-val OrganicShapeMedium = RoundedCornerShape(
-    topStart = 20.dp,
-    topEnd = 8.dp,
-    bottomEnd = 18.dp,
-    bottomStart = 12.dp
-)
+    fun <T> snappyPress() = spring<T>(
+        dampingRatio = 0.78f,
+        stiffness = 520f
+    )
 
-val OrganicShapeChip = RoundedCornerShape(
-    topStart = 16.dp,
-    topEnd = 6.dp,
-    bottomEnd = 14.dp,
-    bottomStart = 8.dp
-)
-
-/**
- * Clean tactile clickable modifier with haptic vibration feedback
- */
-fun Modifier.bouncyClickable(
-    enabled: Boolean = true,
-    hapticType: HapticFeedbackType? = HapticFeedbackType.LongPress,
-    onClick: () -> Unit
-): Modifier = composed {
-    val haptic = LocalHapticFeedback.current
-    this.clickable(
-        enabled = enabled,
-        onClick = {
-            hapticType?.let { haptic.performHapticFeedback(it) }
-            onClick()
-        }
+    fun <T> smoothUtility() = spring<T>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow
     )
 }
 
 /**
- * Returns a warm time-of-day greeting
+ * Architectural Concentric & Expressive Shapes
+ */
+val OrganicShapeLarge = RoundedCornerShape(26.dp)
+val OrganicShapeMedium = RoundedCornerShape(20.dp)
+val OrganicShapeChip = RoundedCornerShape(12.dp)
+
+/**
+ * Tactile press-compression modifier using graphicsLayer (zero layout thrash!) + optional haptics.
+ */
+fun Modifier.bouncyClickable(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.97f,
+    hapticType: HapticFeedbackType? = HapticFeedbackType.TextHandleMove,
+    onClick: () -> Unit
+): Modifier = composed {
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed && enabled) pressedScale else 1f,
+        animationSpec = DebitSprings.snappyPress(),
+        label = "m3eTactilePressScale"
+    )
+
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            enabled = enabled,
+            onClick = {
+                hapticType?.let { haptic.performHapticFeedback(it) }
+                onClick()
+            }
+        )
+}
+
+/**
+ * Returns a contextual time-of-day greeting
  */
 fun getWarmTimeGreeting(language: AppLanguage): String {
     val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     val isZh = language == AppLanguage.ZH
 
     return when (hour) {
-        in 5..11 -> if (isZh) "早安！今天早餐吃了什麼好吃的？☀️" else "Good morning! Ready for a fresh day? ☀️"
-        in 12..17 -> if (isZh) "午安！今天中午的花費上記了嗎？🍱" else "Good afternoon! How's your day going? 🍱"
-        in 18..22 -> if (isZh) "晚安！來算算今天一共花了多少小錢錢 🌙" else "Good evening! Let's check today's budget 🌙"
-        else -> if (isZh) "深夜囉！記得早點休息，明天繼續加油 ⭐️" else "Late night! Get some rest ⭐️"
+        in 5..11 -> if (isZh) "早安 · 今日收支準備就緒" else "Good morning · Ready for today"
+        in 12..17 -> if (isZh) "午安 · 即時掌握預算節奏" else "Good afternoon · On track today"
+        in 18..22 -> if (isZh) "晚安 · 回顧今日帳本動態" else "Good evening · Review today's ledger"
+        else -> if (isZh) "深夜靜謐 · 財務井然有序" else "Late night · Finances in order"
     }
 }
