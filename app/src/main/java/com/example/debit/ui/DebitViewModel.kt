@@ -24,6 +24,7 @@ import com.example.debit.ui.dialogs.defaultAccounts
 import com.example.debit.ui.utils.BackupUtils
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.ReminderUtils
+import com.example.debit.ui.utils.SubscriptionScheduleUtils
 import com.example.debit.widget.BudgetWidgetProvider
 import com.example.debit.widget.QuickAddWidgetProvider
 import kotlinx.coroutines.Dispatchers
@@ -241,68 +242,57 @@ class DebitViewModel(
 
     private fun checkAndApplyDueSubscriptions(subscriptions: List<Subscription>, transactions: List<Transaction>) {
         if (subscriptions.isEmpty()) return
-        val calNow = Calendar.getInstance()
-        val currentYear = calNow.get(Calendar.YEAR)
-        val currentMonth = calNow.get(Calendar.MONTH) + 1
-        val currentDay = calNow.get(Calendar.DAY_OF_MONTH)
-        val currentHour = calNow.get(Calendar.HOUR_OF_DAY)
         val nowMs = System.currentTimeMillis()
 
         viewModelScope.launch {
+            var anyTransactionAdded = false
             subscriptions.forEach { sub ->
-                val isTimeDue = currentHour >= sub.billingHour
-
-                val isDueToday = if (sub.isCustomInterval) {
-                    val intervalMs = sub.intervalDays.coerceAtLeast(1) * 86_400_000L
-                    (sub.lastProcessedDate == 0L || (nowMs - sub.lastProcessedDate >= intervalMs)) && isTimeDue
-                } else if (sub.isAnnual) {
-                    sub.billingMonth == currentMonth && sub.billingDay == currentDay && isTimeDue
+                val alreadyRecordedToday = if (sub.lastProcessedDate == 0L) {
+                    SubscriptionScheduleUtils.isLegacyRecordedToday(sub, transactions, nowMs)
                 } else {
-                    sub.billingDay == currentDay && isTimeDue
+                    false
                 }
+                val eval = SubscriptionScheduleUtils.evaluateSubscription(
+                    sub = sub,
+                    nowMs = nowMs,
+                    alreadyRecordedToday = alreadyRecordedToday
+                )
 
-                if (isDueToday) {
-                    val alreadyBilled = if (sub.isCustomInterval) {
-                        sub.lastProcessedDate > 0L && (nowMs - sub.lastProcessedDate < 86_400_000L)
-                    } else {
-                        transactions.any { tx ->
-                            val calTx = Calendar.getInstance().apply { timeInMillis = tx.date }
-                            val isSameDay = calTx.get(Calendar.YEAR) == currentYear &&
-                                    calTx.get(Calendar.MONTH) + 1 == currentMonth &&
-                                    calTx.get(Calendar.DAY_OF_MONTH) == currentDay
-                            isSameDay && (tx.note.contains(sub.name) || tx.note.contains("固定扣款") || tx.note.contains("固定收入"))
-                        }
-                    }
+                if (eval.dueTimestamps.isNotEmpty()) {
+                    val isIncome = sub.type == TransactionType.INCOME
+                    val noteText = SubscriptionScheduleUtils.expectedTransactionNote(sub)
+                    val categoryText = SubscriptionScheduleUtils.resolvedCategory(sub)
 
-                    if (!alreadyBilled) {
-                        val isIncome = sub.type == TransactionType.INCOME
-                        val noteText = if (isIncome) "固定收入: ${sub.name}" else "固定扣款: ${sub.name}"
-                        val categoryText = if (isIncome) sub.category.ifBlank { "薪水" } else sub.category.ifBlank { "日常" }
-
+                    eval.dueTimestamps.forEach { dueTimeMs ->
                         repository.addTransaction(
                             Transaction(
                                 amount = sub.amount,
                                 category = categoryText,
                                 note = noteText,
-                                date = nowMs,
+                                date = dueTimeMs,
                                 type = sub.type
                             )
                         )
-                        if (sub.isCustomInterval) {
-                            repository.addSubscription(sub.copy(lastProcessedDate = nowMs))
-                        }
-                        BudgetWidgetProvider.updateAllWidgets(getApplication())
-                        triggerAutoBackup()
-
-                        ReminderUtils.showRecurringItemNotification(
-                            getApplication(),
-                            sub.name,
-                            sub.amount,
-                            isIncome,
-                            settingsPrefs.getLanguage()
-                        )
                     }
+                    anyTransactionAdded = true
+
+                    ReminderUtils.showRecurringItemNotification(
+                        getApplication(),
+                        sub.name,
+                        sub.amount,
+                        isIncome,
+                        settingsPrefs.getLanguage()
+                    )
                 }
+
+                if (eval.updatedLastProcessedDate != sub.lastProcessedDate) {
+                    repository.addSubscription(sub.copy(lastProcessedDate = eval.updatedLastProcessedDate))
+                }
+            }
+
+            if (anyTransactionAdded) {
+                BudgetWidgetProvider.updateAllWidgets(getApplication())
+                triggerAutoBackup()
             }
         }
     }
