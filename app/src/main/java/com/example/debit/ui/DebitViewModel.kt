@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -229,71 +230,41 @@ class DebitViewModel(
     val customColorHex: StateFlow<String?> = _customColorHex
 
     private val _accountConfigs = MutableStateFlow(settingsPrefs.getAccountConfigs())
+    private val subscriptionCheckMutex = Mutex()
 
     init {
         viewModelScope.launch {
-            combine(repository.allSubscriptions, repository.allTransactions) { subs, txs ->
-                subs to txs
-            }.collect { (subs, txs) ->
-                checkAndApplyDueSubscriptions(subs, txs)
+            repository.allSubscriptions.collect {
+                checkAndApplyDueSubscriptions()
             }
         }
     }
 
-    private fun checkAndApplyDueSubscriptions(subscriptions: List<Subscription>, transactions: List<Transaction>) {
-        if (subscriptions.isEmpty()) return
+    private suspend fun checkAndApplyDueSubscriptions() {
         val nowMs = System.currentTimeMillis()
-
-        viewModelScope.launch {
-            var anyTransactionAdded = false
-            subscriptions.forEach { sub ->
-                val alreadyRecordedToday = if (sub.lastProcessedDate == 0L) {
-                    SubscriptionScheduleUtils.isLegacyRecordedToday(sub, transactions, nowMs)
-                } else {
-                    false
-                }
-                val eval = SubscriptionScheduleUtils.evaluateSubscription(
-                    sub = sub,
-                    nowMs = nowMs,
-                    alreadyRecordedToday = alreadyRecordedToday
+        val insertedCount = SubscriptionScheduleUtils.processDueSubscriptions(
+            mutex = subscriptionCheckMutex,
+            nowMs = nowMs,
+            fetchSubscriptions = { repository.getSubscriptionsSnapshot() },
+            fetchTodayTransactionsForLegacyInit = { startMs, endMs ->
+                repository.getRecentTransactions(startMs, endMs)
+            },
+            insertTransaction = { repository.addTransaction(it) },
+            updateSubscription = { repository.updateSubscription(it) },
+            onSubscriptionBilled = { sub ->
+                ReminderUtils.showRecurringItemNotification(
+                    getApplication(),
+                    sub.name,
+                    sub.amount,
+                    sub.type == TransactionType.INCOME,
+                    settingsPrefs.getLanguage()
                 )
-
-                if (eval.dueTimestamps.isNotEmpty()) {
-                    val isIncome = sub.type == TransactionType.INCOME
-                    val noteText = SubscriptionScheduleUtils.expectedTransactionNote(sub)
-                    val categoryText = SubscriptionScheduleUtils.resolvedCategory(sub)
-
-                    eval.dueTimestamps.forEach { dueTimeMs ->
-                        repository.addTransaction(
-                            Transaction(
-                                amount = sub.amount,
-                                category = categoryText,
-                                note = noteText,
-                                date = dueTimeMs,
-                                type = sub.type
-                            )
-                        )
-                    }
-                    anyTransactionAdded = true
-
-                    ReminderUtils.showRecurringItemNotification(
-                        getApplication(),
-                        sub.name,
-                        sub.amount,
-                        isIncome,
-                        settingsPrefs.getLanguage()
-                    )
-                }
-
-                if (eval.updatedLastProcessedDate != sub.lastProcessedDate) {
-                    repository.addSubscription(sub.copy(lastProcessedDate = eval.updatedLastProcessedDate))
-                }
             }
+        )
 
-            if (anyTransactionAdded) {
-                BudgetWidgetProvider.updateAllWidgets(getApplication())
-                triggerAutoBackup()
-            }
+        if (insertedCount > 0) {
+            BudgetWidgetProvider.updateAllWidgets(getApplication())
+            triggerAutoBackup()
         }
     }
 
@@ -963,6 +934,13 @@ class DebitViewModel(
         billingMinute: Int = 0
     ) {
         viewModelScope.launch {
+            val initialAnchor = SubscriptionScheduleUtils.initialLastProcessedDateForNewSubscription(
+                isCustomInterval = isCustomInterval,
+                intervalDays = intervalDays,
+                billingHour = billingHour,
+                billingMinute = billingMinute,
+                nowMs = System.currentTimeMillis()
+            )
             repository.addSubscription(
                 Subscription(
                     name = name,
@@ -975,7 +953,8 @@ class DebitViewModel(
                     isCustomInterval = isCustomInterval,
                     intervalDays = intervalDays,
                     billingHour = billingHour,
-                    billingMinute = billingMinute
+                    billingMinute = billingMinute,
+                    lastProcessedDate = initialAnchor
                 )
             )
             triggerAutoBackup()

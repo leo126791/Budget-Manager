@@ -3,7 +3,10 @@ package com.example.debit.ui.utils
 import com.example.debit.data.Subscription
 import com.example.debit.data.Transaction
 import com.example.debit.data.TransactionType
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.util.Calendar
+import kotlin.math.abs
 
 data class SubscriptionEvaluationResult(
     val dueTimestamps: List<Long>,
@@ -262,6 +265,32 @@ object SubscriptionScheduleUtils {
         )
     }
 
+    fun initialLastProcessedDateForNewSubscription(
+        isCustomInterval: Boolean,
+        intervalDays: Int,
+        billingHour: Int,
+        billingMinute: Int,
+        nowMs: Long
+    ): Long {
+        return if (isCustomInterval) {
+            val todayAtBillingTime = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, billingHour.coerceIn(0, 23))
+                set(Calendar.MINUTE, billingMinute.coerceIn(0, 59))
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            addDaysAtBillingTime(
+                baseTimeMillis = todayAtBillingTime,
+                deltaDays = -intervalDays.coerceAtLeast(1),
+                billingHour = billingHour,
+                billingMinute = billingMinute
+            )
+        } else {
+            startOfDayMillis(nowMs) - 1L
+        }
+    }
+
     fun isLegacyRecordedToday(
         sub: Subscription,
         transactions: List<Transaction>,
@@ -271,7 +300,87 @@ object SubscriptionScheduleUtils {
         return transactions.any { tx ->
             isSameCalendarDay(tx.date, nowMs) &&
                 tx.type == sub.type &&
+                abs(tx.amount - sub.amount) < 0.005 &&
                 tx.note == expectedNote
         }
+    }
+
+    /**
+     * Thread-safe, idempotent processor that tracks each [Subscription]'s own [Subscription.lastProcessedDate]
+     * rather than inspecting transaction notes. Concurrent or repeated triggers only ever record each due period once.
+     */
+    suspend fun processDueSubscriptions(
+        mutex: Mutex,
+        nowMs: Long,
+        fetchSubscriptions: suspend () -> List<Subscription>,
+        fetchTodayTransactionsForLegacyInit: suspend (startOfDayMs: Long, endOfDayMs: Long) -> List<Transaction>,
+        insertTransaction: suspend (Transaction) -> Long,
+        updateSubscription: suspend (Subscription) -> Unit,
+        onSubscriptionBilled: (Subscription) -> Unit = {}
+    ): Int = mutex.withLock {
+        val currentSubs = fetchSubscriptions()
+        if (currentSubs.isEmpty()) return@withLock 0
+
+        val todayStartMs = startOfDayMillis(nowMs)
+        val todayEndMs = addDaysAtBillingTime(todayStartMs, 1, 0, 0) - 1L
+
+        val availableLegacyTodayTxs: MutableList<Transaction> = if (currentSubs.any { it.lastProcessedDate == 0L }) {
+            fetchTodayTransactionsForLegacyInit(todayStartMs, todayEndMs).toMutableList()
+        } else {
+            mutableListOf()
+        }
+
+        var totalInserted = 0
+        for (sub in currentSubs) {
+            val alreadyRecordedToday = if (sub.lastProcessedDate == 0L) {
+                val expectedNote = expectedTransactionNote(sub)
+                val matchedIdx = availableLegacyTodayTxs.indexOfFirst { tx ->
+                    isSameCalendarDay(tx.date, nowMs) &&
+                        tx.type == sub.type &&
+                        abs(tx.amount - sub.amount) < 0.005 &&
+                        tx.note == expectedNote
+                }
+                if (matchedIdx >= 0) {
+                    availableLegacyTodayTxs.removeAt(matchedIdx)
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            }
+
+            val eval = evaluateSubscription(
+                sub = sub,
+                nowMs = nowMs,
+                alreadyRecordedToday = alreadyRecordedToday
+            )
+
+            if (eval.dueTimestamps.isNotEmpty()) {
+                val noteText = expectedTransactionNote(sub)
+                val categoryText = resolvedCategory(sub)
+                for (dueTimeMs in eval.dueTimestamps) {
+                    insertTransaction(
+                        Transaction(
+                            amount = sub.amount,
+                            category = categoryText,
+                            note = noteText,
+                            date = dueTimeMs,
+                            type = sub.type
+                        )
+                    )
+                    totalInserted++
+                }
+            }
+
+            if (eval.updatedLastProcessedDate != sub.lastProcessedDate) {
+                updateSubscription(sub.copy(lastProcessedDate = eval.updatedLastProcessedDate))
+            }
+
+            if (eval.dueTimestamps.isNotEmpty()) {
+                onSubscriptionBilled(sub)
+            }
+        }
+        totalInserted
     }
 }

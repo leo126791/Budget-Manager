@@ -92,7 +92,9 @@ internal class EmptyBudgetDao : BudgetDao {
 internal class EmptySubscriptionDao : SubscriptionDao {
     private val flow = MutableStateFlow<List<Subscription>>(emptyList())
     override fun getAllSubscriptions(): Flow<List<Subscription>> = flow
-    override suspend fun insertSubscription(subscription: Subscription) {}
+    override suspend fun getAllSubscriptionsOnce(): List<Subscription> = emptyList()
+    override suspend fun insertSubscription(subscription: Subscription): Long = 1L
+    override suspend fun updateSubscription(subscription: Subscription) {}
     override suspend fun deleteSubscription(subscription: Subscription) {}
     override suspend fun deleteAllSubscriptions() {}
 }

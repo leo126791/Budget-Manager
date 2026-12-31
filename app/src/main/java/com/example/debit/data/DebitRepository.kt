@@ -46,8 +46,20 @@ class DebitRepository(
         budgetDao.deleteAllBudgets()
     }
 
-    suspend fun addSubscription(subscription: Subscription) {
-        subscriptionDao.insertSubscription(subscription)
+    suspend fun getRecentTransactions(startTime: Long, endTime: Long): List<Transaction> {
+        return transactionDao.getRecentTransactions(startTime, endTime)
+    }
+
+    suspend fun getSubscriptionsSnapshot(): List<Subscription> {
+        return subscriptionDao.getAllSubscriptionsOnce()
+    }
+
+    suspend fun addSubscription(subscription: Subscription): Long {
+        return subscriptionDao.insertSubscription(subscription)
+    }
+
+    suspend fun updateSubscription(subscription: Subscription) {
+        subscriptionDao.updateSubscription(subscription)
     }
 
     suspend fun deleteSubscription(subscription: Subscription) {
