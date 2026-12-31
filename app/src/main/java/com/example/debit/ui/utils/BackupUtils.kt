@@ -33,7 +33,10 @@ data class SystemSettingsBackup(
     val multiAccount: Boolean,
     val modern3DUi: Boolean,
     val dragDateReorder: Boolean,
-    val autoBackup: Boolean
+    val autoBackup: Boolean,
+    val themePaletteEnabled: Boolean = false,
+    val customColorHex: String? = null,
+    val accountConfigsRaw: String = ""
 )
 
 data class FullBackupData(
@@ -85,6 +88,12 @@ object BackupUtils {
             obj.put("locationName", tx.locationName)
             obj.put("deductFromPool", tx.deductFromPool)
             obj.put("accountName", tx.accountName)
+            obj.put("receivableAmount", tx.receivableAmount)
+            obj.put("reimbursedAmount", tx.reimbursedAmount)
+            obj.put("splitCounterparty", tx.splitCounterparty)
+            if (tx.reimbursementTargetId != null) {
+                obj.put("reimbursementTargetId", tx.reimbursementTargetId)
+            }
             txArray.put(obj)
         }
         root.put("transactions", txArray)
@@ -155,6 +164,12 @@ object BackupUtils {
             settingsObj.put("modern3DUi", settingsPrefs.isModern3DUiEnabled())
             settingsObj.put("dragDateReorder", settingsPrefs.isDragDateReorderEnabled())
             settingsObj.put("autoBackup", settingsPrefs.isAutoBackupEnabled())
+            settingsObj.put("themePaletteEnabled", settingsPrefs.isThemePaletteEnabled())
+            settingsPrefs.getCustomColorHex()?.let { settingsObj.put("customColorHex", it) }
+            val accountConfigsRaw = settingsPrefs.getAccountConfigsRaw()
+            if (accountConfigsRaw.isNotBlank()) {
+                settingsObj.put("accountConfigsRaw", accountConfigsRaw)
+            }
             root.put("settings", settingsObj)
         }
 
@@ -182,6 +197,14 @@ object BackupUtils {
                 val locationName = obj.optString("locationName", "")
                 val deductFromPool = obj.optBoolean("deductFromPool", false)
                 val accountName = obj.optString("accountName", "現金")
+                val receivableAmount = obj.optDouble("receivableAmount", 0.0)
+                val reimbursedAmount = obj.optDouble("reimbursedAmount", 0.0)
+                val splitCounterparty = obj.optString("splitCounterparty", "")
+                val reimbursementTargetId = if (obj.has("reimbursementTargetId") && !obj.isNull("reimbursementTargetId")) {
+                    obj.optLong("reimbursementTargetId")
+                } else {
+                    null
+                }
 
                 txList.add(
                     Transaction(
@@ -192,7 +215,11 @@ object BackupUtils {
                         note = note,
                         locationName = locationName,
                         deductFromPool = deductFromPool,
-                        accountName = accountName
+                        accountName = accountName,
+                        receivableAmount = receivableAmount,
+                        reimbursedAmount = reimbursedAmount,
+                        splitCounterparty = splitCounterparty,
+                        reimbursementTargetId = reimbursementTargetId
                     )
                 )
             }
@@ -290,7 +317,10 @@ object BackupUtils {
                 multiAccount = s.optBoolean("multiAccount", true),
                 modern3DUi = s.optBoolean("modern3DUi", true),
                 dragDateReorder = s.optBoolean("dragDateReorder", true),
-                autoBackup = s.optBoolean("autoBackup", true)
+                autoBackup = s.optBoolean("autoBackup", true),
+                themePaletteEnabled = s.optBoolean("themePaletteEnabled", false),
+                customColorHex = if (s.has("customColorHex") && !s.isNull("customColorHex")) s.optString("customColorHex") else null,
+                accountConfigsRaw = s.optString("accountConfigsRaw", "")
             )
         }
 
@@ -316,11 +346,11 @@ object BackupUtils {
         val exportDate = root.optLong("exportDate", System.currentTimeMillis())
         val fullBackup = parseFullBackup(jsonString)
 
-        val cloudExpense = fullBackup.transactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-        val cloudIncome = fullBackup.transactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
+        val cloudExpense = fullBackup.transactions.sumOf { it.personalExpenseAmount }
+        val cloudIncome = fullBackup.transactions.filter { it.type == TransactionType.INCOME && !it.deductFromPool && !it.isReimbursementIncome }.sumOf { it.amount }
 
-        val localExpense = localTransactions.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-        val localIncome = localTransactions.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
+        val localExpense = localTransactions.sumOf { it.personalExpenseAmount }
+        val localIncome = localTransactions.filter { it.type == TransactionType.INCOME && !it.deductFromPool && !it.isReimbursementIncome }.sumOf { it.amount }
 
         val localKeys = localTransactions.map { "${it.date}_${it.amount}_${it.category}_${it.note}" }.toSet()
         val uniqueCloudCount = fullBackup.transactions.count { tx ->

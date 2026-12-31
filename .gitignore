@@ -19,3 +19,6 @@ build_v*
 scratch/
 .stitch_ui_extracted/
 .kotlin/
+*.keystore
+*.jks
+budget-manager.zip

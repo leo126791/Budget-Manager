@@ -5,10 +5,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,100 +15,83 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
+import androidx.compose.material.icons.automirrored.filled.TrendingDown
+import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DirectionsSubway
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MoneyOff
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
-import com.example.debit.data.SavingsGoal
-import com.example.debit.ui.DebitUiState
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import com.example.debit.ui.utils.getCategoryIcon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -121,45 +102,56 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.debit.R
 import com.example.debit.data.AppLanguage
+import com.example.debit.data.SavingsGoal
 import com.example.debit.data.Subscription
 import com.example.debit.data.Transaction
 import com.example.debit.data.TransactionType
+import com.example.debit.ui.DebitUiState
 import com.example.debit.ui.DebitViewModel
-import androidx.compose.ui.draw.clip
 import com.example.debit.ui.components.ExpensePieChartCard
 import com.example.debit.ui.components.ExpenseTrendLineChartCard
+import com.example.debit.ui.components.FintechSegmentedTabs
 import com.example.debit.ui.components.Modern3DAllocationCard
-import com.example.debit.ui.components.Modern3DSavingsHeroCard
 import com.example.debit.ui.components.Modern3DStatRow
-import com.example.debit.ui.components.Modern3DTransactionItem
 import com.example.debit.ui.dialogs.AddTransactionDialog
-import com.example.debit.ui.dialogs.BudgetSettingsDialog
 import com.example.debit.ui.dialogs.HelpDialog
 import com.example.debit.ui.dialogs.MonthSelectorDialog
 import com.example.debit.ui.dialogs.MonthlyBreakdownDialog
+import com.example.debit.ui.dialogs.PendingReceivablesSheetDialog
+import com.example.debit.ui.dialogs.SettleReimbursementDialog
+import com.example.debit.ui.theme.DebitDesign
+import com.example.debit.ui.theme.tabular
 import com.example.debit.ui.utils.AppStrings
 import com.example.debit.ui.utils.BackupCompareInfo
 import com.example.debit.ui.utils.BackupUtils
+import com.example.debit.ui.utils.DebitSprings
 import com.example.debit.ui.utils.ExportUtils
-import com.example.debit.ui.utils.OrganicShapeChip
-import com.example.debit.ui.utils.OrganicShapeLarge
 import com.example.debit.ui.utils.OrganicShapeMedium
 import com.example.debit.ui.utils.bouncyClickable
+import com.example.debit.ui.utils.getCategoryIcon
+import com.example.debit.ui.utils.getWarmTimeGreeting
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -186,7 +178,13 @@ fun groupTransactionsByDate(
     }
 
     return grouped.map { (dateKey, list) ->
-        val sum = list.sumOf { if (it.type == TransactionType.EXPENSE) it.amount else -it.amount }
+        val sum = list.sumOf {
+            when (it.type) {
+                TransactionType.EXPENSE -> it.personalExpenseAmount
+                TransactionType.INCOME -> if (it.deductFromPool || it.isReimbursementIncome) 0.0 else -it.amount
+                TransactionType.TRANSFER -> 0.0
+            }
+        }
         val firstMillis = list.firstOrNull()?.date ?: System.currentTimeMillis()
         val displayStr = formatDisplayDateHeader(firstMillis, language)
         DateGroup(
@@ -258,6 +256,114 @@ fun findClosestDateHeaderKey(
     return if (minDistance <= 500f) closestKey else null
 }
 
+private data class NavTabSpec(
+    val labelZh: String,
+    val labelEn: String,
+    val contentDescZh: String,
+    val contentDescEn: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+)
+
+@Composable
+private fun M3ExpressiveDockedNavBar(
+    selectedIndex: Int,
+    isZh: Boolean,
+    onSelect: (Int) -> Unit
+) {
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
+    val haptic = LocalHapticFeedback.current
+
+    val items = remember {
+        listOf(
+            NavTabSpec("概覽", "Home", "概覽", "Overview", Icons.Default.Home, Icons.Outlined.Home),
+            NavTabSpec("資產", "Assets", "資產", "Assets", Icons.Default.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet),
+            NavTabSpec("統計", "Stats", "統計", "Stats", Icons.Default.PieChart, Icons.Outlined.PieChart),
+            NavTabSpec("規劃", "Plan", "規劃", "Plan", Icons.Default.Savings, Icons.Outlined.Savings),
+            NavTabSpec("設定", "Settings", "設定", "Settings", Icons.Default.Settings, Icons.Outlined.Settings)
+        )
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = ext.cardSurface
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(color = ext.cardBorder, thickness = 1.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                items.forEachIndexed { idx, spec ->
+                    val isSelected = selectedIndex == idx
+                    val pillColor by animateColorAsState(
+                        targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                        animationSpec = DebitSprings.smoothUtility(),
+                        label = "navPillColor"
+                    )
+                    val contentColor by animateColorAsState(
+                        targetValue = if (isSelected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = DebitSprings.smoothUtility(),
+                        label = "navContentColor"
+                    )
+                    val pillScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0.88f,
+                        animationSpec = DebitSprings.expressiveSpatial(),
+                        label = "navPillScale"
+                    )
+
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .clickable {
+                                if (selectedIndex != idx) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onSelect(idx)
+                                }
+                            }
+                            .padding(vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    scaleX = pillScale
+                                    scaleY = pillScale
+                                }
+                                .width(54.dp)
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(pillColor),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (isSelected) spec.selectedIcon else spec.unselectedIcon,
+                                contentDescription = if (isZh) spec.contentDescZh else spec.contentDescEn,
+                                tint = contentColor,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        Text(
+                            text = if (isZh) spec.labelZh else spec.labelEn,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = contentColor,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
@@ -267,20 +373,27 @@ fun DashboardScreen(
     val uiState by viewModel.uiState.collectAsState()
     val lang = uiState.appLanguage
     val isZh = lang == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
 
     var selectedBottomNavIndex by remember { mutableIntStateOf(0) }
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var addDialogInitialTypeTab by remember { mutableStateOf<String?>(null) }
+    var addDialogInitialAccount by remember { mutableStateOf<String?>(null) }
+    var addDialogOpenSplitSetup by remember { mutableStateOf(false) }
+    var settlingTransaction by remember { mutableStateOf<Transaction?>(null) }
+    var showPendingReceivablesSheet by remember { mutableStateOf(false) }
     var showHelpDialog by remember { mutableStateOf(false) }
     var showMonthSelectorDialog by remember { mutableStateOf(false) }
     var showMonthlyBreakdownDialog by remember { mutableStateOf(false) }
     var showAddSubscriptionDialog by remember { mutableStateOf(false) }
     var showAddGoalDialog by remember { mutableStateOf(false) }
+    var editingSavingsGoal by remember { mutableStateOf<SavingsGoal?>(null) }
     var settingCategoryBudget by remember { mutableStateOf<Pair<String?, Double>?>(null) }
     var editingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var deletingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var deletingSubscription by remember { mutableStateOf<Subscription?>(null) }
-    var movingDateTransaction by remember { mutableStateOf<Transaction?>(null) }
 
     var draggingTransaction by remember { mutableStateOf<Transaction?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
@@ -316,39 +429,40 @@ fun DashboardScreen(
         "Overview (${uiState.currentYearMonth})"
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            if (selectedBottomNavIndex == 3) {
+            if (selectedBottomNavIndex == 4) {
                 TopAppBar(
                     title = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(38.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.Settings,
                                         contentDescription = "Settings",
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(22.dp)
+                                        tint = primary,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
-                            Column {
-                                Text(
-                                    text = if (isZh) "設定 (Settings)" else "Settings",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            Text(
+                                text = if (isZh) "設定 (Settings)" else "Settings",
+                                style = MaterialTheme.typography.titleMedium
+                            )
                         }
                     },
                     actions = {
-                        IconButton(onClick = { showHelpDialog = true }) {
+                        IconButton(
+                            onClick = { showHelpDialog = true },
+                            modifier = Modifier.size(48.dp)
+                        ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.HelpOutline,
                                 contentDescription = if (isZh) "說明" else "Help",
@@ -357,118 +471,114 @@ fun DashboardScreen(
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.background
                     )
                 )
             } else {
+                val isAssetsTab = selectedBottomNavIndex == 1
                 TopAppBar(
                     title = {
                         Row(
-                            modifier = Modifier.bouncyClickable { showMonthSelectorDialog = true },
+                            modifier = if (isAssetsTab) Modifier else Modifier.bouncyClickable { showMonthSelectorDialog = true },
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
-                                shape = CircleShape,
+                                shape = RoundedCornerShape(14.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(44.dp)
+                                border = BorderStroke(1.dp, ext.cardBorder),
+                                modifier = Modifier.size(42.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_piggy_bank),
                                         contentDescription = "App Logo",
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(36.dp)
+                                        tint = primary,
+                                        modifier = Modifier.size(28.dp)
                                     )
                                 }
                             }
-                            Column {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = "Budget Manager",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.titleMedium
                                 )
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (isAssetsTab) {
                                     Text(
-                                        text = headerMonthDisplay,
+                                        text = if (isZh) "淨資產與各帳戶餘額總覽" else "Net Worth & Account Balances",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = primary,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Icon(
-                                        imageVector = Icons.Default.ArrowDropDown,
-                                        contentDescription = "切換月份",
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
+                                } else {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = headerMonthDisplay,
+                                            style = MaterialTheme.typography.labelSmall.tabular(),
+                                            color = primary,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = "切換月份",
+                                            tint = primary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
                     },
                     actions = {
                         IconButton(
-                            onClick = { selectedBottomNavIndex = 3 },
-                            modifier = Modifier.padding(end = 4.dp)
+                            onClick = { showHelpDialog = true },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.HelpOutline,
+                                contentDescription = if (isZh) "說明" else "Help",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                        IconButton(
+                            onClick = { selectedBottomNavIndex = 4 },
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(44.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Settings,
                                 contentDescription = AppStrings.get("settings", lang),
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
+                                tint = primary,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = MaterialTheme.colorScheme.background
                     )
                 )
             }
         },
         bottomBar = {
-            val navItemColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = MaterialTheme.colorScheme.primary,
-                selectedTextColor = MaterialTheme.colorScheme.primary,
-                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+            M3ExpressiveDockedNavBar(
+                selectedIndex = selectedBottomNavIndex,
+                isZh = isZh,
+                onSelect = { selectedBottomNavIndex = it }
             )
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                tonalElevation = 6.dp
-            ) {
-                NavigationBarItem(
-                    selected = selectedBottomNavIndex == 0,
-                    onClick = { selectedBottomNavIndex = 0 },
-                    icon = { Icon(Icons.Default.Home, contentDescription = if (isZh) "概覽" else "Overview") },
-                    label = { Text(if (isZh) "概覽" else "Overview", fontWeight = FontWeight.Bold) },
-                    colors = navItemColors
-                )
-                NavigationBarItem(
-                    selected = selectedBottomNavIndex == 1,
-                    onClick = { selectedBottomNavIndex = 1 },
-                    icon = { Icon(Icons.Default.PieChart, contentDescription = if (isZh) "統計" else "Analytics") },
-                    label = { Text(if (isZh) "統計" else "Analytics", fontWeight = FontWeight.Bold) },
-                    colors = navItemColors
-                )
-                NavigationBarItem(
-                    selected = selectedBottomNavIndex == 2,
-                    onClick = { selectedBottomNavIndex = 2 },
-                    icon = { Icon(Icons.Default.Savings, contentDescription = if (isZh) "規劃" else "Planning") },
-                    label = { Text(if (isZh) "規劃" else "Planning", fontWeight = FontWeight.Bold) },
-                    colors = navItemColors
-                )
-                NavigationBarItem(
-                    selected = selectedBottomNavIndex == 3,
-                    onClick = { selectedBottomNavIndex = 3 },
-                    icon = { Icon(Icons.Default.Settings, contentDescription = if (isZh) "設定" else "Settings") },
-                    label = { Text(if (isZh) "設定" else "Settings", fontWeight = FontWeight.Bold) },
-                    colors = navItemColors
-                )
-            }
         },
         floatingActionButton = {
-            if (selectedBottomNavIndex != 3) {
+            if (selectedBottomNavIndex != 4) {
                 ExtendedFloatingActionButton(
-                    onClick = { showAddDialog = true },
+                    onClick = {
+                        addDialogInitialTypeTab = null
+                        addDialogInitialAccount = null
+                        showAddDialog = true
+                    },
                     icon = {
                         Icon(
                             imageVector = Icons.Default.Edit,
@@ -483,8 +593,8 @@ fun DashboardScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                     },
-                    shape = RoundedCornerShape(28.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
+                    shape = CircleShape,
+                    containerColor = primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 )
             }
@@ -494,11 +604,11 @@ fun DashboardScreen(
             targetState = selectedBottomNavIndex,
             transitionSpec = {
                 if (targetState > initialState) {
-                    (slideInHorizontally { width -> width / 3 } + fadeIn(tween(250))) togetherWith
-                            (slideOutHorizontally { width -> -width / 3 } + fadeOut(tween(250)))
+                    (slideInHorizontally { width -> width / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally { width -> -width / 4 } + fadeOut(tween(220)))
                 } else {
-                    (slideInHorizontally { width -> -width / 3 } + fadeIn(tween(250))) togetherWith
-                            (slideOutHorizontally { width -> width / 3 } + fadeOut(tween(250)))
+                    (slideInHorizontally { width -> -width / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally { width -> width / 4 } + fadeOut(tween(220)))
                 }.using(SizeTransform(clip = false))
             },
             label = "BottomNavTabTransition",
@@ -515,17 +625,33 @@ fun DashboardScreen(
                             .padding(horizontal = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        item { Spacer(modifier = Modifier.height(2.dp)) }
+                        item {
+                            Text(
+                                text = getWarmTimeGreeting(lang),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
 
-                        // 0. Search Bar (Beta Feature 2)
+                        // 0. Search Bar (Clean Pill Bar, No Raw Emoji)
                         if (uiState.isSearchEnabled) {
                             item {
                                 OutlinedTextField(
                                     value = uiState.searchQuery,
                                     onValueChange = { viewModel.setSearchQuery(it) },
-                                    placeholder = { Text(if (lang == AppLanguage.ZH) "🔍 搜尋備註、地點、類別或帳戶..." else "🔍 Search notes, locations, accounts...") },
+                                    placeholder = {
+                                        Text(
+                                            text = if (lang == AppLanguage.ZH) "搜尋備註、地點、類別或帳戶..." else "Search notes, locations, accounts...",
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                    },
                                     leadingIcon = {
-                                        Icon(Icons.Default.Search, contentDescription = "搜尋", tint = MaterialTheme.colorScheme.primary)
+                                        Icon(
+                                            imageVector = Icons.Default.Search,
+                                            contentDescription = "搜尋",
+                                            tint = primary
+                                        )
                                     },
                                     trailingIcon = {
                                         if (uiState.searchQuery.isNotBlank()) {
@@ -536,7 +662,13 @@ fun DashboardScreen(
                                     },
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(16.dp)
+                                    shape = CircleShape,
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedContainerColor = ext.cardSurface,
+                                        unfocusedContainerColor = ext.cardSurface,
+                                        focusedBorderColor = primary,
+                                        unfocusedBorderColor = ext.cardBorder
+                                    )
                                 )
                             }
                         }
@@ -546,8 +678,9 @@ fun DashboardScreen(
                             item {
                                 Surface(
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    border = BorderStroke(1.dp, ext.cardBorder)
                                 ) {
                                     Row(
                                         modifier = Modifier
@@ -558,21 +691,23 @@ fun DashboardScreen(
                                     ) {
                                         Text(
                                             text = "${AppStrings.get("viewing_history", lang)} (${uiState.currentYearMonth})",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            style = MaterialTheme.typography.labelMedium.tabular(),
+                                            color = primary,
                                             fontWeight = FontWeight.Bold
                                         )
-                                        TextButton(
-                                            onClick = { viewModel.resetToCurrentMonth() }
-                                        ) {
-                                            Text(AppStrings.get("return_current_month", lang), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        TextButton(onClick = { viewModel.resetToCurrentMonth() }) {
+                                            Text(
+                                                text = AppStrings.get("return_current_month", lang),
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // Hero Budget Card (Style A: Linear / Apple Wallet Fintech Hero Asset Card)
+                        // Signature Editorial Vault Budget Card
                         item {
                             BudgetOverviewCard(
                                 totalBudget = uiState.totalBudgetLimit,
@@ -583,24 +718,104 @@ fun DashboardScreen(
                                 isOverBudget = uiState.isOverBudget,
                                 isNearLimit = uiState.isNearBudgetLimit,
                                 language = lang,
-                                onOpenBudgetSettings = { selectedBottomNavIndex = 3 },
+                                onOpenBudgetSettings = { selectedBottomNavIndex = 4 },
                                 onOpenMonthlyBreakdown = { showMonthlyBreakdownDialog = true }
                             )
+                        }
+
+                        // Pending Split Bill / Reimbursements Callout Banner
+                        if (uiState.pendingReceivablesTotal > 0.005) {
+                            item {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .bouncyClickable { showPendingReceivablesSheet = true },
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = ext.warningContainer,
+                                    border = BorderStroke(1.dp, ext.warning.copy(alpha = 0.35f))
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.weight(1f),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                        ) {
+                                            Surface(
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = ext.cardSurface,
+                                                modifier = Modifier.size(38.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.Center) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Groups,
+                                                        contentDescription = null,
+                                                        tint = ext.warning,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                            }
+                                            Column {
+                                                Text(
+                                                    text = if (isZh) {
+                                                        "待收回代墊款項  NT$ ${String.format(Locale.getDefault(), "%,.0f", uiState.pendingReceivablesTotal)}"
+                                                    } else {
+                                                        "Pending Reimbursements  NT$ ${String.format(Locale.getDefault(), "%,.0f", uiState.pendingReceivablesTotal)}"
+                                                    },
+                                                    style = MaterialTheme.typography.titleSmall.tabular(),
+                                                    color = ext.warning
+                                                )
+                                                Text(
+                                                    text = if (isZh) {
+                                                        "共 ${uiState.pendingReceivableItems.size} 筆聚餐／代買尚未收齊，點擊一鍵沖銷"
+                                                    } else {
+                                                        "${uiState.pendingReceivableItems.size} unsettled split bills • Tap to settle"
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                        }
+
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = primary
+                                        ) {
+                                            Text(
+                                                text = if (isZh) "一鍵沖銷 ›" else "Settle ›",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                         // Recent Transactions Section Header
                         item {
                             Text(
                                 text = AppStrings.get("records_breakdown", lang),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                modifier = Modifier.padding(top = 8.dp)
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.padding(top = 8.dp, start = 2.dp)
                             )
                         }
 
                         // Grouped Transactions By Date
                         if (groupedTransactions.isEmpty()) {
                             item {
-                                EmptyTransactionsCard(language = lang, onAddClick = { showAddDialog = true })
+                                EmptyTransactionsCard(language = lang, onAddClick = {
+                                    addDialogInitialTypeTab = null
+                                    addDialogInitialAccount = null
+                                    showAddDialog = true
+                                })
                             }
                         } else {
                             groupedTransactions.forEach { group ->
@@ -633,9 +848,9 @@ fun DashboardScreen(
                                                 if (isBeingDragged) {
                                                     translationX = dragOffset.x
                                                     translationY = dragOffset.y
-                                                    alpha = 0.65f
-                                                    scaleX = 1.03f
-                                                    scaleY = 1.03f
+                                                    alpha = 0.72f
+                                                    scaleX = 1.02f
+                                                    scaleY = 1.02f
                                                     shadowElevation = 16f
                                                 }
                                             }
@@ -669,6 +884,9 @@ fun DashboardScreen(
                                                 draggedItemRect = null
                                             },
                                             onEdit = { editingTransaction = transaction },
+                                            onQuickSettle = if (transaction.hasSplitBill && !transaction.isSplitSettled) {
+                                                { settlingTransaction = transaction }
+                                            } else null,
                                             onDelete = {
                                                 if (uiState.isConfirmDeleteEnabled) {
                                                     deletingTransaction = transaction
@@ -681,7 +899,6 @@ fun DashboardScreen(
                                 }
                             }
 
-                            // Bottom spacer so FAB "記一筆" button doesn't block bottom items
                             item {
                                 Spacer(modifier = Modifier.height(96.dp))
                             }
@@ -690,12 +907,61 @@ fun DashboardScreen(
                 }
 
                 1 -> {
-                    // Tab 1: Analytics & Charts
+                    // Tab 1: Account Balances & Net Worth Overview
+                    AssetsScreenContent(
+                        uiState = uiState,
+                        lang = lang,
+                        onQuickTransfer = { fromAccount ->
+                            addDialogInitialTypeTab = "TRANSFER"
+                            addDialogInitialAccount = fromAccount
+                            addDialogOpenSplitSetup = false
+                            showAddDialog = true
+                        },
+                        onQuickRecordForAccount = { accountName ->
+                            addDialogInitialTypeTab = "EXPENSE"
+                            addDialogInitialAccount = accountName
+                            addDialogOpenSplitSetup = false
+                            showAddDialog = true
+                        },
+                        onSaveAccountConfig = { name, initialBalance, includeInNetWorth, kind ->
+                            viewModel.upsertAccountConfig(name, initialBalance, includeInNetWorth, kind)
+                        },
+                        onDeleteAccountConfig = { name ->
+                            viewModel.deleteAccountConfig(name)
+                        },
+                        onEditTransaction = { tx ->
+                            editingTransaction = tx
+                        },
+                        onSettleReimbursement = { tx, settleAmt, recvAcc, note ->
+                            viewModel.settleReimbursement(
+                                targetTransaction = tx,
+                                settleAmount = settleAmt,
+                                receivingAccount = recvAcc,
+                                extraNote = note
+                            )
+                            val msg = if (isZh) {
+                                "已沖銷收款 +$${settleAmt.toInt()} 入帳至 ${AppStrings.getAccountName(recvAcc, lang)}！"
+                            } else {
+                                "Settled +$${settleAmt.toInt()} into ${AppStrings.getAccountName(recvAcc, lang)}!"
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                        },
+                        onQuickSplitBill = {
+                            addDialogInitialTypeTab = "EXPENSE"
+                            addDialogInitialAccount = null
+                            addDialogOpenSplitSetup = true
+                            showAddDialog = true
+                        }
+                    )
+                }
+
+                2 -> {
+                    // Tab 2: Analytics & Charts
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         item { Spacer(modifier = Modifier.height(2.dp)) }
 
@@ -713,47 +979,141 @@ fun DashboardScreen(
                             }
                         } else {
                             item {
-                                EmptyTransactionsCard(language = lang, onAddClick = { showAddDialog = true })
+                                EmptyTransactionsCard(language = lang, onAddClick = {
+                                    addDialogInitialTypeTab = null
+                                    addDialogInitialAccount = null
+                                    showAddDialog = true
+                                })
                             }
                         }
 
                         // Trend Line Chart Card
                         item {
                             ExpenseTrendLineChartCard(
-                                transactions = uiState.transactions,
+                                transactions = uiState.allTransactions.ifEmpty { uiState.transactions },
                                 language = lang,
                                 selectedYearMonth = uiState.currentYearMonth,
                                 isDarkMode = uiState.isDarkMode
                             )
                         }
 
-                        // Net Savings Overview Card (Beta Feature 1)
+                        // Net Savings Overview Card (Crisp Vector Badges, Zero Raw Emojis)
                         if (uiState.isIncomeTrackingEnabled) {
                             item {
-                                ElevatedCard(
+                                Card(
                                     modifier = Modifier.fillMaxWidth(),
-                                    colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    shape = RoundedCornerShape(22.dp),
+                                    colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                                    border = BorderStroke(1.dp, ext.cardBorder)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(16.dp),
-                                        horizontalArrangement = Arrangement.SpaceAround,
+                                            .padding(horizontal = 16.dp, vertical = 18.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(if (lang == AppLanguage.ZH) "💵 總收入" else "Income", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text("$${String.format(Locale.getDefault(), "%,.0f", uiState.totalIncome)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+                                        // Income
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+                                                    contentDescription = null,
+                                                    tint = ext.income,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = if (lang == AppLanguage.ZH) "總收入" else "Income",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "$${String.format(Locale.getDefault(), "%,.0f", uiState.totalIncome)}",
+                                                style = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.ExtraBold),
+                                                color = ext.income
+                                            )
                                         }
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(if (lang == AppLanguage.ZH) "💸 總支出" else "Expenses", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            Text("$${String.format(Locale.getDefault(), "%,.0f", uiState.totalExpense)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.error)
+
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.dp)
+                                                .height(32.dp)
+                                                .background(ext.cardBorder)
+                                        )
+
+                                        // Expenses
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.AutoMirrored.Filled.TrendingDown,
+                                                    contentDescription = null,
+                                                    tint = ext.expense,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = if (lang == AppLanguage.ZH) "總支出" else "Expenses",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            Text(
+                                                text = "$${String.format(Locale.getDefault(), "%,.0f", uiState.totalExpense)}",
+                                                style = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.ExtraBold),
+                                                color = ext.expense
+                                            )
                                         }
-                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                            Text(if (lang == AppLanguage.ZH) "🏦 本月淨儲蓄" else "Net Savings", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            val netColor = if (uiState.netSavings >= 0) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+
+                                        Box(
+                                            modifier = Modifier
+                                                .width(1.dp)
+                                                .height(32.dp)
+                                                .background(ext.cardBorder)
+                                        )
+
+                                        // Net Savings
+                                        Column(
+                                            modifier = Modifier.weight(1f),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Savings,
+                                                    contentDescription = null,
+                                                    tint = if (uiState.netSavings >= 0) primary else ext.expense,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                                Text(
+                                                    text = if (lang == AppLanguage.ZH) "本月淨儲蓄" else "Net Savings",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
+                                            val netColor = if (uiState.netSavings >= 0) primary else ext.expense
                                             val signStr = if (uiState.netSavings >= 0) "+" else ""
-                                            Text("$signStr$${String.format(Locale.getDefault(), "%,.0f", uiState.netSavings)}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = netColor)
+                                            Text(
+                                                text = "$signStr$${String.format(Locale.getDefault(), "%,.0f", uiState.netSavings)}",
+                                                style = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.ExtraBold),
+                                                color = netColor
+                                            )
                                         }
                                     }
                                 }
@@ -778,15 +1138,18 @@ fun DashboardScreen(
                                 )
                             }
                         }
+
+                        item { Spacer(modifier = Modifier.height(96.dp)) }
                     }
                 }
 
-                2 -> {
-                    // Tab 2: Planning (小金庫與夢想存錢目標 + 各分類預算設定與監控) - Strictly real user data with zero presets
+                3 -> {
+                    // Tab 3: Planning (小金庫與夢想存錢目標 + 各分類預算設定與監控)
                     PlanningScreenContent(
                         uiState = uiState,
                         lang = lang,
                         onAddGoal = { showAddGoalDialog = true },
+                        onEditGoal = { goal -> editingSavingsGoal = goal },
                         onAddSubscription = { showAddSubscriptionDialog = true },
                         onDeleteSubscription = { sub ->
                             if (uiState.isConfirmDeleteEnabled) {
@@ -804,8 +1167,8 @@ fun DashboardScreen(
                     )
                 }
 
-                3 -> {
-                    // Tab 3: Settings Screen
+                4 -> {
+                    // Tab 4: Settings Screen
                     SettingsScreen(
                         initialTotalBudget = uiState.totalBudgetLimit,
                         currentThemeColor = uiState.themeColor,
@@ -895,22 +1258,43 @@ fun DashboardScreen(
     if (showAddDialog) {
         AddTransactionDialog(
             language = lang,
+            isDarkMode = uiState.isDarkMode,
             initialTransaction = null,
-            isMultiAccountEnabled = uiState.isMultiAccountEnabled,
+            initialTypeTab = addDialogInitialTypeTab,
+            initialAccountName = addDialogInitialAccount,
+            initialOpenSplitDialog = addDialogOpenSplitSetup,
+            recentSplitCounterparties = uiState.recentSplitCounterparties,
+            availableAccounts = uiState.availableAccountNames,
+            isMultiAccountEnabled = uiState.isMultiAccountEnabled || addDialogInitialTypeTab == "TRANSFER" || addDialogInitialAccount != null,
             isIncomeTrackingEnabled = uiState.isIncomeTrackingEnabled,
             onGetCustomSubCategories = { category -> viewModel.getCustomSubCategories(category) },
             onAddCustomSubCategory = { category, sub -> viewModel.addCustomSubCategory(category, sub) },
-            onDismissRequest = { showAddDialog = false },
-            onConfirm = { amount, category, note, date, locationName, deductFromPool, accountName, type ->
+            onGetCustomCategories = { isInc -> viewModel.getCustomCategories(isInc) },
+            onAddCustomCategory = { isInc, name -> viewModel.addCustomCategory(isInc, name) },
+            onRemoveCustomCategory = { isInc, name -> viewModel.removeCustomCategory(isInc, name) },
+            onDismissRequest = {
+                showAddDialog = false
+                addDialogInitialTypeTab = null
+                addDialogInitialAccount = null
+                addDialogOpenSplitSetup = false
+            },
+            onConfirmSplitBill = { amount, category, note, date, locationName, deductFromPool, accountName, type, receivableAmount, reimbursedAmount, splitCounterparty ->
                 viewModel.addTransaction(
                     amount = amount,
                     category = category,
                     note = note,
                     date = date,
                     locationName = locationName,
+                    deductFromPool = deductFromPool,
                     accountName = accountName,
-                    type = type
+                    type = type,
+                    receivableAmount = receivableAmount,
+                    reimbursedAmount = reimbursedAmount,
+                    splitCounterparty = splitCounterparty
                 )
+                addDialogInitialTypeTab = null
+                addDialogInitialAccount = null
+                addDialogOpenSplitSetup = false
             }
         )
     }
@@ -918,13 +1302,19 @@ fun DashboardScreen(
     if (editingTransaction != null) {
         AddTransactionDialog(
             language = lang,
+            isDarkMode = uiState.isDarkMode,
             initialTransaction = editingTransaction,
+            recentSplitCounterparties = uiState.recentSplitCounterparties,
+            availableAccounts = uiState.availableAccountNames,
             isMultiAccountEnabled = uiState.isMultiAccountEnabled,
             isIncomeTrackingEnabled = uiState.isIncomeTrackingEnabled,
             onGetCustomSubCategories = { category -> viewModel.getCustomSubCategories(category) },
             onAddCustomSubCategory = { category, sub -> viewModel.addCustomSubCategory(category, sub) },
+            onGetCustomCategories = { isInc -> viewModel.getCustomCategories(isInc) },
+            onAddCustomCategory = { isInc, name -> viewModel.addCustomCategory(isInc, name) },
+            onRemoveCustomCategory = { isInc, name -> viewModel.removeCustomCategory(isInc, name) },
             onDismissRequest = { editingTransaction = null },
-            onConfirm = { amount, category, note, date, locationName, deductFromPool, accountName, type ->
+            onConfirmSplitBill = { amount, category, note, date, locationName, deductFromPool, accountName, type, receivableAmount, reimbursedAmount, splitCounterparty ->
                 viewModel.updateTransaction(
                     id = editingTransaction!!.id,
                     amount = amount,
@@ -932,24 +1322,79 @@ fun DashboardScreen(
                     note = note,
                     date = date,
                     locationName = locationName,
+                    deductFromPool = deductFromPool,
                     accountName = accountName,
-                    type = type
+                    type = type,
+                    receivableAmount = receivableAmount,
+                    reimbursedAmount = reimbursedAmount,
+                    splitCounterparty = splitCounterparty,
+                    reimbursementTargetId = editingTransaction!!.reimbursementTargetId
                 )
                 editingTransaction = null
             }
         )
     }
 
+    if (showPendingReceivablesSheet) {
+        PendingReceivablesSheetDialog(
+            pendingItems = uiState.pendingReceivableItems,
+            settledItems = uiState.settledReceivableItems,
+            totalPendingAmount = uiState.pendingReceivablesTotal,
+            language = lang,
+            isDarkMode = uiState.isDarkMode,
+            onSettleClick = { tx ->
+                showPendingReceivablesSheet = false
+                settlingTransaction = tx
+            },
+            onEditTransaction = { tx ->
+                showPendingReceivablesSheet = false
+                editingTransaction = tx
+            },
+            onDismissRequest = { showPendingReceivablesSheet = false }
+        )
+    }
+
+    if (settlingTransaction != null) {
+        val target = settlingTransaction!!
+        SettleReimbursementDialog(
+            transaction = target,
+            availableAccounts = uiState.availableAccountNames,
+            language = lang,
+            isDarkMode = uiState.isDarkMode,
+            onDismissRequest = { settlingTransaction = null },
+            onConfirmSettle = { settleAmt, recvAcc, note ->
+                viewModel.settleReimbursement(
+                    targetTransaction = target,
+                    settleAmount = settleAmt,
+                    receivingAccount = recvAcc,
+                    extraNote = note
+                )
+                settlingTransaction = null
+                val msg = if (isZh) {
+                    "已沖銷收款 +$${settleAmt.toInt()} 入帳至 ${AppStrings.getAccountName(recvAcc, lang)}！"
+                } else {
+                    "Settled +$${settleAmt.toInt()} into ${AppStrings.getAccountName(recvAcc, lang)}!"
+                }
+                Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
     if (deletingTransaction != null) {
         val tx = deletingTransaction!!
-        val isIncome = tx.type == TransactionType.INCOME
-        val amountSign = if (isIncome) "+" else "-"
+        val amountSign = when (tx.type) {
+            TransactionType.INCOME -> "+"
+            TransactionType.TRANSFER -> "⇄ "
+            TransactionType.EXPENSE -> "-"
+        }
         AlertDialog(
             onDismissRequest = { deletingTransaction = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = ext.cardSurface,
             title = {
                 Text(
                     text = if (isZh) "確定要刪除這筆紀錄嗎？" else "Delete Record?",
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
@@ -988,10 +1433,12 @@ fun DashboardScreen(
         val amountSign = if (isIncome) "+" else "-"
         AlertDialog(
             onDismissRequest = { deletingSubscription = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = ext.cardSurface,
             title = {
                 Text(
                     text = if (isZh) "確定要刪除此固定收支嗎？" else "Delete Recurring Item?",
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
@@ -1028,6 +1475,7 @@ fun DashboardScreen(
         MonthSelectorDialog(
             currentSelectedMonth = uiState.currentYearMonth,
             availableMonths = uiState.availableMonths,
+            language = lang,
             onSelectMonth = { monthStr -> viewModel.selectYearMonth(monthStr) },
             onResetToCurrentMonth = { viewModel.resetToCurrentMonth() },
             onDismissRequest = { showMonthSelectorDialog = false }
@@ -1076,12 +1524,27 @@ fun DashboardScreen(
         )
     }
 
+    if (editingSavingsGoal != null) {
+        EditSavingsGoalDialog(
+            language = lang,
+            goal = editingSavingsGoal!!,
+            onDismissRequest = { editingSavingsGoal = null },
+            onConfirm = { updatedGoal ->
+                viewModel.updateSavingsGoal(updatedGoal)
+            }
+        )
+    }
+
     if (settingCategoryBudget != null) {
         val (cat, currentLimit) = settingCategoryBudget!!
+        val allBudgetCategories = remember(uiState.transactions) {
+            (listOf("餐飲", "交通", "購物", "娛樂", "居家", "醫療", "進修") + viewModel.getCustomCategories(false) + listOf("更多")).distinct()
+        }
         SetCategoryBudgetDialog(
             language = lang,
             categoryName = cat,
             currentLimit = currentLimit,
+            availableCategories = allBudgetCategories,
             onDismissRequest = { settingCategoryBudget = null },
             onConfirm = { targetCat, limit ->
                 viewModel.setCategoryBudget(targetCat, limit)
@@ -1098,28 +1561,30 @@ fun DashboardScreen(
 
         AlertDialog(
             onDismissRequest = { pendingBackupInfo = null },
+            shape = RoundedCornerShape(28.dp),
+            containerColor = ext.cardSurface,
             title = {
                 Text(
                     text = if (isZh) "雲端備份與本地資料比對" else "Backup Comparison",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = if (isZh) "備份建立時間：$dateStr" else "Backup Date: $dateStr",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.tabular(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(16.dp),
+                        color = ext.cardElevated,
+                        border = BorderStroke(1.dp, ext.cardBorder),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
@@ -1127,19 +1592,19 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(if (isZh) "項目" else "Item", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                Text(if (isZh) "雲端備份" else "Cloud", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                Text(if (isZh) "雲端備份" else "Cloud", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = primary)
                                 Text(if (isZh) "本地資料" else "Local", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                             }
 
-                            HorizontalDivider()
+                            HorizontalDivider(color = ext.cardBorder)
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(if (isZh) "總紀錄筆數" else "Total Records", style = MaterialTheme.typography.bodyMedium)
-                                Text("${info.cloudTxCount} 筆", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                                Text("${info.localTxCount} 筆", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                Text("${info.cloudTxCount} 筆", fontWeight = FontWeight.Bold, color = primary, style = MaterialTheme.typography.bodyMedium.tabular())
+                                Text("${info.localTxCount} 筆", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.tabular())
                             }
 
                             Row(
@@ -1147,8 +1612,8 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(if (isZh) "總支出金額" else "Total Expense", style = MaterialTheme.typography.bodyMedium)
-                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.cloudTotalExpense)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
-                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.localTotalExpense)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.cloudTotalExpense)}", fontWeight = FontWeight.Bold, color = primary, style = MaterialTheme.typography.bodyMedium.tabular())
+                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.localTotalExpense)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.tabular())
                             }
 
                             Row(
@@ -1156,8 +1621,8 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Text(if (isZh) "總收入金額" else "Total Income", style = MaterialTheme.typography.bodyMedium)
-                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.cloudTotalIncome)}", fontWeight = FontWeight.Bold, color = Color(0xFF059669), style = MaterialTheme.typography.bodyMedium)
-                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.localTotalIncome)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.cloudTotalIncome)}", fontWeight = FontWeight.Bold, color = ext.income, style = MaterialTheme.typography.bodyMedium.tabular())
+                                Text("$${String.format(Locale.getDefault(), "%,.0f", info.localTotalIncome)}", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium.tabular())
                             }
                         }
                     }
@@ -1169,7 +1634,7 @@ fun DashboardScreen(
                             else
                                 "Backup includes: all monthly history, recurring items (${info.cloudSubscriptionCount}), and system preferences.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFF059669),
+                            color = ext.income,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1181,7 +1646,7 @@ fun DashboardScreen(
                             else
                                 "Cloud backup contains ${info.uniqueCloudCount} new records not in local data.",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = primary,
                             fontWeight = FontWeight.Bold
                         )
                     } else {
@@ -1206,7 +1671,7 @@ fun DashboardScreen(
                             }
                             pendingBackupInfo = null
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = CircleShape
                     ) {
                         Text(if (isZh) "合併雲端資料" else "Merge Cloud", fontWeight = FontWeight.Bold)
                     }
@@ -1219,7 +1684,7 @@ fun DashboardScreen(
                             }
                             pendingBackupInfo = null
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = CircleShape
                     ) {
                         Text(if (isZh) "覆蓋本地資料" else "Overwrite Local", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                     }
@@ -1242,24 +1707,24 @@ fun DateHeaderItem(
     onBoundsMeasured: (Rect) -> Unit
 ) {
     val backgroundColor = if (isHovered)
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+        MaterialTheme.colorScheme.primaryContainer
     else
         Color.Transparent
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, bottom = 4.dp)
+            .padding(top = 12.dp, bottom = 2.dp)
             .onGloballyPositioned { coordinates ->
                 onBoundsMeasured(coordinates.boundsInWindow())
             },
         color = backgroundColor,
-        shape = RoundedCornerShape(8.dp)
+        shape = RoundedCornerShape(10.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1267,7 +1732,7 @@ fun DateHeaderItem(
                 text = group.displayDate.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp
+                    letterSpacing = 0.8.sp
                 ),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1276,10 +1741,7 @@ fun DateHeaderItem(
             val absAmount = abs(group.totalDailyExpense)
             Text(
                 text = "$sign$${String.format(Locale.getDefault(), "%,.0f", absAmount)}",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                ),
+                style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -1295,11 +1757,28 @@ fun TransactionItem(
     onDrag: (Offset) -> Unit = {},
     onEndDrag: () -> Unit = {},
     onEdit: () -> Unit,
+    onQuickSettle: (() -> Unit)? = null,
     onDelete: () -> Unit
 ) {
-    val isExpense = transaction.type == TransactionType.EXPENSE
-    val amountPrefix = if (isExpense) "-" else "+"
-    val amountColor = if (isExpense) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+    val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
+
+    val amountPrefix = when (transaction.type) {
+        TransactionType.EXPENSE -> "-"
+        TransactionType.INCOME -> "+"
+        TransactionType.TRANSFER -> "⇄ "
+    }
+    val amountColor = when (transaction.type) {
+        TransactionType.EXPENSE -> MaterialTheme.colorScheme.onSurface
+        TransactionType.INCOME -> ext.income
+        TransactionType.TRANSFER -> ext.transfer
+    }
+    val (iconTint, iconBg) = when (transaction.type) {
+        TransactionType.EXPENSE -> primary to MaterialTheme.colorScheme.primaryContainer
+        TransactionType.INCOME -> ext.income to ext.incomeContainer
+        TransactionType.TRANSFER -> ext.transfer to ext.transferContainer
+    }
 
     val timeFormat = SimpleDateFormat("HH:mm", Locale.getDefault())
     val timeStr = timeFormat.format(Date(transaction.date))
@@ -1322,105 +1801,182 @@ fun TransactionItem(
         Modifier.fillMaxWidth()
     }
 
-    // Style A: Edge-to-edge Flat Row with subtle mist background icon & borderless elegance
     Surface(
         modifier = modifierWithDrag
             .bouncyClickable { onEdit() },
-        color = Color.Transparent
+        shape = RoundedCornerShape(18.dp),
+        color = ext.cardSurface,
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = iconBg,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    // Minimalist frosted/mist icon container
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(46.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = getCategoryIcon(transaction.category),
-                                contentDescription = transaction.category,
-                                tint = if (isExpense) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = getCategoryIcon(transaction.category),
+                            contentDescription = transaction.category,
+                            tint = iconTint,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    val localizedCategory = AppStrings.getCategoryName(transaction.category, language)
+                    val localizedNote = transaction.note.split(" • ").joinToString(" • ") { part ->
+                        AppStrings.getSubCategoryName(part, language)
                     }
 
-                    Column(
-                        modifier = Modifier.weight(1f, fill = false),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val localizedCategory = AppStrings.getCategoryName(transaction.category, language)
-                        val localizedNote = transaction.note.split(" • ").joinToString(" • ") { part ->
-                            AppStrings.getSubCategoryName(part, language)
-                        }
-
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = localizedCategory,
-                                style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.2.sp
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        val noteSubtitle = if (localizedNote.isNotBlank()) "$localizedNote • $timeStr" else timeStr
                         Text(
-                            text = noteSubtitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = localizedCategory,
+                            style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                        if (transaction.type == TransactionType.EXPENSE && transaction.deductFromPool) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = ext.cardSubtle
+                            ) {
+                                Text(
+                                    text = if (isZh) "不計入預算" else "Excl.",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                        if (transaction.hasSplitBill) {
+                            if (!transaction.isSplitSettled) {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = ext.warningContainer
+                                ) {
+                                    Text(
+                                        text = if (isZh) "待收 $${transaction.remainingReceivable.toInt()}" else "Due $${transaction.remainingReceivable.toInt()}",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ext.warning,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            } else {
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = ext.incomeContainer
+                                ) {
+                                    Text(
+                                        text = if (isZh) "✓ 已收齊" else "✓ Settled",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ext.income,
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                    )
+                                }
+                            }
+                        } else if (transaction.isReimbursementIncome) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
+                            ) {
+                                Text(
+                                    text = if (isZh) "不計收入" else "Reimb.",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = primary,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
-                }
 
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
+                    val noteSubtitle = buildString {
+                        if (transaction.hasSplitBill) {
+                            append(if (isZh) "自付 $${transaction.personalExpenseAmount.toInt()}" else "Own $${transaction.personalExpenseAmount.toInt()}")
+                            if (transaction.splitCounterparty.isNotBlank()) {
+                                append(" • ${transaction.splitCounterparty}")
+                            }
+                            append(" • ")
+                        }
+                        if (localizedNote.isNotBlank()) {
+                            append("$localizedNote • $timeStr")
+                        } else {
+                            append(timeStr)
+                        }
+                    }
                     Text(
-                        text = "$amountPrefix$${String.format(Locale.getDefault(), "%,.0f", transaction.amount)}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 17.sp,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        ),
-                        color = amountColor
+                        text = noteSubtitle,
+                        style = MaterialTheme.typography.labelSmall.tabular(),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-
-                    IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = "刪除這筆紀錄",
-                            tint = MaterialTheme.colorScheme.outlineVariant,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
                 }
             }
 
-            // High-end subtle edge-to-edge separator line
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
-                thickness = 0.7.dp,
-                modifier = Modifier.padding(start = 60.dp)
-            )
+            Spacer(modifier = Modifier.width(6.dp))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (onQuickSettle != null) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.bouncyClickable { onQuickSettle() }
+                    ) {
+                        Text(
+                            text = if (isZh) "沖銷" else "Settle",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = primary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+
+                Text(
+                    text = "$amountPrefix$${String.format(Locale.getDefault(), "%,.0f", transaction.amount)}",
+                    style = MaterialTheme.typography.titleMedium.tabular().copy(
+                        fontWeight = FontWeight.ExtraBold
+                    ),
+                    color = amountColor
+                )
+
+                IconButton(
+                    onClick = onDelete,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "刪除這筆紀錄",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
         }
     }
 }
@@ -1439,6 +1995,7 @@ fun BudgetOverviewCard(
     onOpenMonthlyBreakdown: () -> Unit
 ) {
     val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
     val calendar = Calendar.getInstance()
     val currentDay = calendar.get(Calendar.DAY_OF_MONTH)
     val daysInMonth = calendar.getActualMaximum(Calendar.DAY_OF_MONTH)
@@ -1446,25 +2003,34 @@ fun BudgetOverviewCard(
 
     val dailyEstimatedUsable = if (remainingBudget > 0) (remainingBudget / remainingDays) else 0.0
     val progressClamped = progress.coerceIn(0f, 1f)
+    val animatedProgress by animateFloatAsState(
+        targetValue = progressClamped,
+        animationSpec = DebitSprings.expressiveSpatial(),
+        label = "budgetProgress"
+    )
 
-    // Style A: Premium Linear / Apple Wallet Fintech Hero Asset Card
+    val statusColor = when {
+        isOverBudget -> Color(0xFFFFB4AB)
+        isNearLimit -> Color(0xFFFDE68A)
+        else -> ext.heroAccent
+    }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .bouncyClickable { onOpenMonthlyBreakdown() },
         shape = RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(1.dp, ext.heroCardBorder)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .background(Brush.linearGradient(listOf(ext.heroStart, ext.heroEnd)))
+                .padding(22.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Top Bar: Vault Label + Live Indicator Pill
+            // Top Bar: Vault Label + Live Status Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1478,48 +2044,38 @@ fun BudgetOverviewCard(
                         modifier = Modifier
                             .size(8.dp)
                             .clip(CircleShape)
-                            .background(
-                                if (isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            )
+                            .background(statusColor)
                     )
                     Text(
                         text = (if (isZh) "本月總資產動態" else "Monthly Asset Overview").uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.2.sp
+                            letterSpacing = 1.1.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = ext.heroOnSurfaceMuted
                     )
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shadowElevation = 1.dp
+                    color = ext.heroCardSubtle,
+                    border = BorderStroke(1.dp, ext.heroCardBorder)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = if (isOverBudget) "超出預算" else "${(progressClamped * 100).toInt()}% 已用",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                            ),
-                            color = if (isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    Text(
+                        text = if (isOverBudget) "超出預算" else "${(progressClamped * 100).toInt()}% 已用",
+                        style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.ExtraBold),
+                        color = statusColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
                 }
             }
 
             // Big Headline Amount: Spent
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = if (isZh) "本月累積支出" else "Total Spent This Month",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = ext.heroOnSurfaceMuted
                 )
                 Row(
                     verticalAlignment = Alignment.Bottom,
@@ -1529,127 +2085,118 @@ fun BudgetOverviewCard(
                         text = "$",
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            color = ext.heroAccent
                         ),
-                        modifier = Modifier.padding(bottom = 6.dp)
+                        modifier = Modifier.padding(bottom = 5.dp)
                     )
                     Text(
                         text = String.format(Locale.getDefault(), "%,.0f", totalExpense),
-                        style = MaterialTheme.typography.displaySmall.copy(
+                        style = MaterialTheme.typography.displaySmall.tabular().copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 44.sp,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                            fontSize = 42.sp
                         ),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = ext.heroOnSurface
                     )
                     Text(
                         text = "TWD",
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = ext.heroOnSurfaceMuted
                         ),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
             }
 
-            // Smooth Fintech Progress Bar
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // M3E Thick Expressive Pill Progress Track
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(10.dp)
+                    .clip(CircleShape)
+                    .background(ext.heroCardSubtle)
+            ) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
+                        .fillMaxWidth(animatedProgress)
+                        .height(10.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progressClamped)
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (isOverBudget) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-                            )
-                    )
-                }
+                        .background(statusColor)
+                )
             }
 
-            // Clean Divider & Pure Split Layout (已花費 / 剩餘資金 / 日均配額)
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-                thickness = 1.dp
-            )
-
-            Row(
+            // Stepped Solid Metric Footer Card (已花費 / 剩餘資金 / 日均配額)
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(18.dp),
+                color = ext.heroCardSubtle,
+                border = BorderStroke(1.dp, ext.heroCardBorder)
             ) {
-                // Column 1: Remaining Funds
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (isZh) "剩餘資金" else "Remaining Funds",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = "$${String.format(Locale.getDefault(), "%,.0f", remainingBudget)}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        ),
-                        color = if (remainingBudget >= 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
-                    )
-                }
-
-                // Vertical separator line
-                Box(
+                Row(
                     modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                )
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Column 1: Remaining Funds
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (isZh) "剩餘資金" else "Remaining Funds",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ext.heroOnSurfaceMuted
+                        )
+                        Text(
+                            text = "$${String.format(Locale.getDefault(), "%,.0f", remainingBudget)}",
+                            style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                            color = if (remainingBudget >= 0) ext.heroAccent else Color(0xFFFFB4AB)
+                        )
+                    }
 
-                // Column 2: Total Budget Limit
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (isZh) "預算目標" else "Budget Limit",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(26.dp)
+                            .background(ext.heroCardBorder)
                     )
-                    Text(
-                        text = "$${String.format(Locale.getDefault(), "%,.0f", totalBudget)}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
 
-                // Vertical separator line
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(28.dp)
-                        .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
-                )
+                    // Column 2: Total Budget Limit
+                    Column(
+                        modifier = Modifier.clickable { onOpenBudgetSettings() },
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = if (isZh) "預算目標" else "Budget Limit",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ext.heroOnSurfaceMuted
+                        )
+                        Text(
+                            text = "$${String.format(Locale.getDefault(), "%,.0f", totalBudget)}",
+                            style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                            color = ext.heroOnSurface
+                        )
+                    }
 
-                // Column 3: Daily Available
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = if (isZh) "日均配額 ($remainingDays 天)" else "Daily ($remainingDays d)",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Box(
+                        modifier = Modifier
+                            .width(1.dp)
+                            .height(26.dp)
+                            .background(ext.heroCardBorder)
                     )
-                    Text(
-                        text = "$${String.format(Locale.getDefault(), "%,.0f", dailyEstimatedUsable)}/天",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                        ),
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+
+                    // Column 3: Daily Available
+                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (isZh) "日均配額 ($remainingDays 天)" else "Daily ($remainingDays d)",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ext.heroOnSurfaceMuted
+                        )
+                        Text(
+                            text = "$${String.format(Locale.getDefault(), "%,.0f", dailyEstimatedUsable)}/天",
+                            style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                            color = ext.heroOnSurface
+                        )
+                    }
                 }
             }
         }
@@ -1658,10 +2205,12 @@ fun BudgetOverviewCard(
 
 @Composable
 fun EmptyTransactionsCard(language: AppLanguage, onAddClick: () -> Unit) {
+    val ext = DebitDesign.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = OrganicShapeMedium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
         Column(
             modifier = Modifier
@@ -1670,25 +2219,36 @@ fun EmptyTransactionsCard(language: AppLanguage, onAddClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Default.Today,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(40.dp)
-            )
+            Surface(
+                modifier = Modifier.size(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Today,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
             Text(
                 text = AppStrings.get("no_records_title", language),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = AppStrings.get("no_records_subtitle", language),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(4.dp))
-            OutlinedButton(onClick = onAddClick, shape = RoundedCornerShape(12.dp)) {
+            Button(
+                onClick = onAddClick,
+                shape = CircleShape
+            ) {
                 Text(AppStrings.get("start_add", language), fontWeight = FontWeight.Bold)
             }
         }
@@ -1714,6 +2274,7 @@ fun AddSubscriptionDialog(
     ) -> Unit
 ) {
     val context = LocalContext.current
+    val ext = DebitDesign.colors
     var name by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var billingMonthText by remember { mutableStateOf("1") }
@@ -1729,57 +2290,32 @@ fun AddSubscriptionDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = ext.cardSurface,
         title = {
             Text(
-                if (isZh) "新增固定收支" else "Add Recurring Item",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                text = if (isZh) "新增固定收支" else "Add Recurring Item",
+                style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                // Income vs Expense
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = transactionType == TransactionType.EXPENSE,
-                        onClick = { transactionType = TransactionType.EXPENSE },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-                    ) {
-                        Text(if (isZh) "固定支出" else "Expense")
-                    }
-                    SegmentedButton(
-                        selected = transactionType == TransactionType.INCOME,
-                        onClick = { transactionType = TransactionType.INCOME },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-                    ) {
-                        Text(if (isZh) "固定收入" else "Income")
-                    }
-                }
+                // M3E Shape-Morphing Switcher (replaces retired SegmentedButton)
+                FintechSegmentedTabs(
+                    options = if (isZh) listOf("固定支出", "固定收入") else listOf("Expense", "Income"),
+                    selectedIndex = if (transactionType == TransactionType.EXPENSE) 0 else 1,
+                    onSelect = { idx ->
+                        transactionType = if (idx == 0) TransactionType.EXPENSE else TransactionType.INCOME
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                // Frequency Mode: Monthly vs Annual vs Custom Interval
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = frequencyMode == 0,
-                        onClick = { frequencyMode = 0 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3)
-                    ) {
-                        Text(if (isZh) "按月" else "Monthly", fontSize = 12.sp)
-                    }
-                    SegmentedButton(
-                        selected = frequencyMode == 1,
-                        onClick = { frequencyMode = 1 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3)
-                    ) {
-                        Text(if (isZh) "按年" else "Annual", fontSize = 12.sp)
-                    }
-                    SegmentedButton(
-                        selected = frequencyMode == 2,
-                        onClick = { frequencyMode = 2 },
-                        shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3)
-                    ) {
-                        Text(if (isZh) "自訂天數" else "Custom", fontSize = 12.sp)
-                    }
-                }
+                FintechSegmentedTabs(
+                    options = if (isZh) listOf("按月", "按年", "自訂天數") else listOf("Monthly", "Annual", "Custom"),
+                    selectedIndex = frequencyMode,
+                    onSelect = { frequencyMode = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = name,
@@ -1793,12 +2329,14 @@ fun AddSubscriptionDialog(
                     },
                     singleLine = true,
                     isError = isError,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it; isError = false },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
                     label = {
                         Text(
                             if (isZh) {
@@ -1809,6 +2347,7 @@ fun AddSubscriptionDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     isError = isError,
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1816,6 +2355,7 @@ fun AddSubscriptionDialog(
                     OutlinedTextField(
                         value = intervalDaysText,
                         onValueChange = { intervalDaysText = it },
+                        textStyle = MaterialTheme.typography.bodyLarge.tabular(),
                         label = {
                             Text(
                                 if (isZh) {
@@ -1825,6 +2365,7 @@ fun AddSubscriptionDialog(
                         },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
@@ -1833,6 +2374,7 @@ fun AddSubscriptionDialog(
                             OutlinedTextField(
                                 value = billingMonthText,
                                 onValueChange = { billingMonthText = it },
+                                textStyle = MaterialTheme.typography.bodyLarge.tabular(),
                                 label = {
                                     Text(
                                         if (isZh) {
@@ -1842,6 +2384,7 @@ fun AddSubscriptionDialog(
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
+                                shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -1849,6 +2392,7 @@ fun AddSubscriptionDialog(
                         OutlinedTextField(
                             value = billingDayText,
                             onValueChange = { billingDayText = it },
+                            textStyle = MaterialTheme.typography.bodyLarge.tabular(),
                             label = {
                                 Text(
                                     if (isZh) {
@@ -1858,52 +2402,58 @@ fun AddSubscriptionDialog(
                             },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
 
                 // Time Picker Section
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = ext.cardElevated,
+                    border = BorderStroke(1.dp, ext.cardBorder),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = if (isZh)
-                            (if (transactionType == TransactionType.INCOME) "入帳時間：%02d:%02d".format(billingHourState, billingMinuteState) else "扣款時間：%02d:%02d".format(billingHourState, billingMinuteState))
-                        else
-                            "Time: %02d:%02d".format(billingHourState, billingMinuteState),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    OutlinedButton(
-                        onClick = {
-                            TimePickerDialog(
-                                context,
-                                { _, hourOfDay, minute ->
-                                    billingHourState = hourOfDay
-                                    billingMinuteState = minute
-                                },
-                                billingHourState,
-                                billingMinuteState,
-                                true
-                            ).show()
-                        },
-                        shape = RoundedCornerShape(12.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (isZh) "變更時間" else "Change Time", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            text = if (isZh)
+                                (if (transactionType == TransactionType.INCOME) "入帳時間：%02d:%02d".format(billingHourState, billingMinuteState) else "扣款時間：%02d:%02d".format(billingHourState, billingMinuteState))
+                            else
+                                "Time: %02d:%02d".format(billingHourState, billingMinuteState),
+                            style = MaterialTheme.typography.bodyMedium.tabular(),
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        OutlinedButton(
+                            onClick = {
+                                TimePickerDialog(
+                                    context,
+                                    { _, hourOfDay, minute ->
+                                        billingHourState = hourOfDay
+                                        billingMinuteState = minute
+                                    },
+                                    billingHourState,
+                                    billingMinuteState,
+                                    true
+                                ).show()
+                            },
+                            shape = CircleShape
+                        ) {
+                            Text(if (isZh) "變更時間" else "Change Time", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(
+            Button(
                 onClick = {
                     val amount = amountText.toDoubleOrNull() ?: 0.0
                     val day = billingDayText.toIntOrNull()?.coerceIn(1, 31) ?: 1
@@ -1922,9 +2472,10 @@ fun AddSubscriptionDialog(
                     } else {
                         isError = true
                     }
-                }
+                },
+                shape = CircleShape
             ) {
-                Text(AppStrings.get("save", language))
+                Text(AppStrings.get("save", language), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -1971,10 +2522,11 @@ private data class PlanningCategoryItem(
 )
 
 @Composable
-private fun PlanningScreenContent(
+internal fun PlanningScreenContent(
     uiState: DebitUiState,
     lang: AppLanguage,
     onAddGoal: () -> Unit,
+    onEditGoal: (SavingsGoal) -> Unit,
     onAddSubscription: () -> Unit,
     onDeleteSubscription: (Subscription) -> Unit,
     onDeleteGoal: (SavingsGoal) -> Unit,
@@ -1982,16 +2534,13 @@ private fun PlanningScreenContent(
 ) {
     val isZh = lang == AppLanguage.ZH
     val isDark = uiState.isDarkMode
-    val cardBg = if (isDark) Color(0xFF141916) else Color.White
-    val cardBorder = if (isDark) Color(0xFF222B25) else Color(0xFFE2E8F0)
-    val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
-    val textSecondary = if (isDark) Color(0xFF94A3B8) else Color(0xFF64748B)
-    val trackBg = if (isDark) Color(0xFF232B26) else Color(0xFFF1F5F9)
-    val primaryTeal = Color(0xFF0F766E)
+    val ext = DebitDesign.colors
+    val primary = MaterialTheme.colorScheme.primary
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     var showSubscriptionsSection by remember { mutableStateOf(false) }
 
-    // Derive tracked categories strictly from user's REAL transactions and budgets - ZERO mock presets
     val allActiveCategoryKeys = remember(uiState.categoryExpenses, uiState.categoryBudgets) {
         (uiState.categoryExpenses.keys + uiState.categoryBudgets.keys).toList().distinct()
     }
@@ -2054,52 +2603,50 @@ private fun PlanningScreenContent(
                     Icon(
                         imageVector = Icons.Default.Savings,
                         contentDescription = null,
-                        tint = primaryTeal,
+                        tint = primary,
                         modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = if (isZh) "小金庫與夢想存錢目標" else "Vault & Savings Goals",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
                         color = textPrimary
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = primaryTeal.copy(alpha = 0.10f),
-                    modifier = Modifier.clickable { onAddGoal() }
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.bouncyClickable { onAddGoal() }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = primaryTeal,
+                            tint = primary,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = if (isZh) "新增目標" else "Add Goal",
-                            fontSize = 13.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = primaryTeal
+                            color = primary
                         )
                     }
                 }
             }
         }
 
-        // Empty state when user has no goals
         if (uiState.savingsGoals.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg),
-                    border = BorderStroke(1.dp, cardBorder)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -2108,44 +2655,44 @@ private fun PlanningScreenContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(52.dp)
-                                .clip(CircleShape)
-                                .background(if (isDark) Color(0xFF1E2822) else Color(0xFFE6F4EA)),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            modifier = Modifier.size(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Savings,
-                                contentDescription = null,
-                                tint = primaryTeal,
-                                modifier = Modifier.size(28.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Savings,
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
                         }
                         Text(
                             text = if (isZh) "尚無存錢目標" else "No Savings Goals Yet",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = textPrimary
                         )
                         Text(
                             text = if (isZh) "點擊右上角「新增目標」，開始規劃您的夢想存錢基金！" else "Tap 'Add Goal' to start planning your savings goals!",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = textSecondary,
                             textAlign = TextAlign.Center
                         )
                         Button(
                             onClick = onAddGoal,
-                            colors = ButtonDefaults.buttonColors(containerColor = primaryTeal),
-                            shape = RoundedCornerShape(12.dp)
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            shape = CircleShape
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (isZh) "新增第一個存錢目標" else "Add First Goal",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }
@@ -2159,10 +2706,12 @@ private fun PlanningScreenContent(
                 val isCompleted = goal.targetAmount > 0 && goal.currentAmount >= goal.targetAmount
 
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg),
-                    border = BorderStroke(1.dp, cardBorder)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bouncyClickable { onEditGoal(goal) },
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(18.dp),
@@ -2178,36 +2727,35 @@ private fun PlanningScreenContent(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(46.dp)
-                                        .clip(CircleShape)
-                                        .background(if (isDark) Color(0xFF162E22) else Color(0xFFDCFCE7)),
-                                    contentAlignment = Alignment.Center
+                                Surface(
+                                    modifier = Modifier.size(46.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (isCompleted) ext.incomeContainer else MaterialTheme.colorScheme.primaryContainer
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Savings,
-                                        contentDescription = null,
-                                        tint = primaryTeal,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Savings,
+                                            contentDescription = null,
+                                            tint = if (isCompleted) ext.income else primary,
+                                            modifier = Modifier.size(22.dp)
+                                        )
+                                    }
                                 }
 
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                     Text(
                                         text = goal.title,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = textPrimary
                                     )
                                     Text(
                                         text = if (isCompleted) {
-                                            if (isZh) "已達成存錢目標！🎉" else "Goal Reached! 🎉"
+                                            if (isZh) "已達成存錢目標！" else "Goal Reached!"
                                         } else {
-                                            if (isZh) "專屬存錢目標" else "Custom Goal"
+                                            if (isZh) "點擊可存入資金或編輯目標" else "Tap to deposit or edit"
                                         },
-                                        fontSize = 11.sp,
-                                        color = if (isCompleted) primaryTeal else textSecondary
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isCompleted) ext.income else textSecondary
                                     )
                                 }
                             }
@@ -2219,27 +2767,39 @@ private fun PlanningScreenContent(
                                 Column(horizontalAlignment = Alignment.End) {
                                     Text(
                                         text = "$${String.format(Locale.getDefault(), "%,.0f", goal.currentAmount)}",
-                                        fontSize = 18.sp,
-                                        fontWeight = FontWeight.Black,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = primaryTeal
+                                        style = MaterialTheme.typography.titleMedium.tabular().copy(fontWeight = FontWeight.ExtraBold),
+                                        color = primary
                                     )
                                     Text(
                                         text = "/ $${String.format(Locale.getDefault(), "%,.0f", goal.targetAmount)}",
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelSmall.tabular(),
                                         color = textSecondary
+                                    )
+                                }
+
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    modifier = Modifier.clickable { onEditGoal(goal) }
+                                ) {
+                                    Text(
+                                        text = if (isZh) "+ 存入" else "+ Save",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = primary,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                     )
                                 }
 
                                 IconButton(
                                     onClick = { onDeleteGoal(goal) },
-                                    modifier = Modifier.size(28.dp)
+                                    modifier = Modifier.size(40.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
                                         contentDescription = "刪除",
                                         tint = textSecondary,
-                                        modifier = Modifier.size(16.dp)
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                             }
@@ -2249,10 +2809,10 @@ private fun PlanningScreenContent(
                             progress = { progress },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)),
-                            color = if (isCompleted) Color(0xFF16A34A) else primaryTeal,
-                            trackColor = trackBg
+                                .height(8.dp)
+                                .clip(CircleShape),
+                            color = if (isCompleted) ext.income else primary,
+                            trackColor = ext.cardSubtle
                         )
 
                         Row(
@@ -2262,7 +2822,7 @@ private fun PlanningScreenContent(
                         ) {
                             Text(
                                 text = if (isZh) "累積進度 $percent%" else "Progress: $percent%",
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
                                 color = textSecondary
                             )
                             Text(
@@ -2271,9 +2831,9 @@ private fun PlanningScreenContent(
                                 } else {
                                     if (isZh) "還差 $${String.format(Locale.getDefault(), "%,.0f", diff)}" else "Remaining $${String.format(Locale.getDefault(), "%,.0f", diff)}"
                                 },
-                                fontSize = 11.sp,
+                                style = MaterialTheme.typography.labelSmall.tabular(),
                                 fontWeight = FontWeight.SemiBold,
-                                color = primaryTeal
+                                color = if (isCompleted) ext.income else primary
                             )
                         }
                     }
@@ -2294,53 +2854,51 @@ private fun PlanningScreenContent(
                 Column {
                     Text(
                         text = if (isZh) "各分類預算設定與監控" else "Category Budgets & Monitor",
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleMedium,
                         color = textPrimary
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = if (isZh) "共 ${dynamicCategories.size} 項分類項目" else "${dynamicCategories.size} Categories",
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = textSecondary
                     )
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = primaryTeal.copy(alpha = 0.12f),
-                    modifier = Modifier.clickable { onOpenSetBudget(null, 0.0) }
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.bouncyClickable { onOpenSetBudget(null, 0.0) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
-                            tint = primaryTeal,
-                            modifier = Modifier.size(14.dp)
+                            tint = primary,
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = if (isZh) "設定預算" else "Set Budget",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = primaryTeal
+                            color = primary
                         )
                     }
                 }
             }
         }
 
-        // Empty state when no categories tracked yet
         if (dynamicCategories.isEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg),
-                    border = BorderStroke(1.dp, cardBorder)
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier
@@ -2349,40 +2907,39 @@ private fun PlanningScreenContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(CircleShape)
-                                .background(if (isDark) Color(0xFF1E2822) else Color(0xFFF1F5F9)),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            modifier = Modifier.size(48.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Category,
-                                contentDescription = null,
-                                tint = primaryTeal,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Category,
+                                    contentDescription = null,
+                                    tint = primary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
                         Text(
                             text = if (isZh) "尚無分類開銷或預算" else "No Category Expenses or Budgets",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium,
                             color = textPrimary
                         )
                         Text(
                             text = if (isZh) "本月記帳後將自動歸類在此，您也可以點擊下方按鈕預先設定分類預算。" else "Expenses will be tracked here, or you can set limits in advance.",
-                            fontSize = 12.sp,
+                            style = MaterialTheme.typography.bodySmall,
                             color = textSecondary,
                             textAlign = TextAlign.Center
                         )
                         OutlinedButton(
                             onClick = { onOpenSetBudget(null, 0.0) },
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, primaryTeal)
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, primary)
                         ) {
-                            Icon(Icons.Default.Add, contentDescription = null, tint = primaryTeal, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Add, contentDescription = null, tint = primary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(if (isZh) "設定分類預算" else "Set Category Budget", color = primaryTeal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(if (isZh) "設定分類預算" else "Set Category Budget", color = primary, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -2401,10 +2958,10 @@ private fun PlanningScreenContent(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onOpenSetBudget(cat.categoryKey, limit) },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = cardBg),
-                    border = BorderStroke(1.dp, cardBorder)
+                        .bouncyClickable { onOpenSetBudget(cat.categoryKey, limit) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -2420,26 +2977,25 @@ private fun PlanningScreenContent(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isDark) meta.iconBgDark else meta.iconBgLight),
-                                    contentAlignment = Alignment.Center
+                                Surface(
+                                    modifier = Modifier.size(44.dp),
+                                    shape = RoundedCornerShape(13.dp),
+                                    color = if (isDark) meta.iconBgDark else meta.iconBgLight
                                 ) {
-                                    Icon(
-                                        imageVector = meta.icon,
-                                        contentDescription = if (isZh) meta.displayNameZh else meta.displayNameEn,
-                                        tint = meta.iconTint,
-                                        modifier = Modifier.size(20.dp)
-                                    )
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = meta.icon,
+                                            contentDescription = if (isZh) meta.displayNameZh else meta.displayNameEn,
+                                            tint = meta.iconTint,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
 
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
                                         text = if (isZh) meta.displayNameZh else meta.displayNameEn,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall,
                                         color = textPrimary
                                     )
                                     Text(
@@ -2454,7 +3010,7 @@ private fun PlanningScreenContent(
                                             else
                                                 "Spent $${String.format(Locale.getDefault(), "%,.0f", spent)} • No Limit"
                                         },
-                                        fontSize = 11.sp,
+                                        style = MaterialTheme.typography.labelSmall.tabular(),
                                         color = textSecondary
                                     )
                                 }
@@ -2475,9 +3031,8 @@ private fun PlanningScreenContent(
                                         } else {
                                             if (isZh) "設定預算" else "Set Limit"
                                         },
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isOver) Color(0xFFEF4444) else (if (isAlert) Color(0xFFD97706) else (if (limit > 0) textPrimary else primaryTeal))
+                                        style = MaterialTheme.typography.titleSmall.tabular(),
+                                        color = if (isOver) ext.expense else (if (isAlert) ext.warning else (if (limit > 0) textPrimary else primary))
                                     )
                                     Icon(
                                         imageVector = Icons.Default.ChevronRight,
@@ -2488,9 +3043,8 @@ private fun PlanningScreenContent(
                                 }
                                 Text(
                                     text = cat.statusText,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = if (isOver) Color(0xFFEF4444) else (if (isAlert) Color(0xFFD97706) else (if (isAmple) primaryTeal else textSecondary))
+                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    color = if (isOver) ext.expense else (if (isAlert) ext.warning else (if (isAmple) primary else textSecondary))
                                 )
                             }
                         }
@@ -2500,10 +3054,10 @@ private fun PlanningScreenContent(
                                 progress = { progress },
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp)),
-                                color = if (isOver) Color(0xFFEF4444) else (if (isAlert) Color(0xFFD97706) else primaryTeal),
-                                trackColor = trackBg
+                                    .height(7.dp)
+                                    .clip(CircleShape),
+                                color = if (isOver) ext.expense else (if (isAlert) ext.warning else primary),
+                                trackColor = ext.cardSubtle
                             )
                         }
                     }
@@ -2518,9 +3072,9 @@ private fun PlanningScreenContent(
             Spacer(modifier = Modifier.height(4.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = cardBg),
-                border = BorderStroke(1.dp, cardBorder)
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -2540,50 +3094,55 @@ private fun PlanningScreenContent(
                             Icon(
                                 imageVector = Icons.Default.Repeat,
                                 contentDescription = null,
-                                tint = primaryTeal,
+                                tint = primary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = if (isZh) "定期扣款與固定收支 (${uiState.subscriptions.size})" else "Recurring Cash Flow (${uiState.subscriptions.size})",
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleSmall,
                                 color = textPrimary
                             )
                         }
 
                         Text(
                             text = if (showSubscriptionsSection) (if (isZh) "收起 ▲" else "Collapse ▲") else (if (isZh) "展開檢視 ▼" else "Expand ▼"),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = primaryTeal
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = primary
                         )
                     }
 
                     if (showSubscriptionsSection) {
-                        HorizontalDivider(color = cardBorder, thickness = 1.dp)
+                        HorizontalDivider(color = ext.cardBorder, thickness = 1.dp)
 
+                        val fixedMonthlyNet = uiState.totalFixedIncomeMonthly - uiState.totalFixedExpenseMonthly
+                        val fixedMonthlyNetText = if (fixedMonthlyNet >= 0) {
+                            "+$${String.format(Locale.getDefault(), "%,.0f", abs(fixedMonthlyNet))}"
+                        } else {
+                            "-$${String.format(Locale.getDefault(), "%,.0f", abs(fixedMonthlyNet))}"
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (isZh) "每月固定結餘: +$${String.format(Locale.getDefault(), "%,.0f", uiState.totalFixedIncomeMonthly - uiState.totalFixedExpenseMonthly)}" else "Monthly Net: $${String.format(Locale.getDefault(), "%,.0f", uiState.totalFixedIncomeMonthly - uiState.totalFixedExpenseMonthly)}",
-                                fontSize = 12.sp,
+                                text = if (isZh) "每月固定結餘: $fixedMonthlyNetText" else "Monthly Net: $fixedMonthlyNetText",
+                                style = MaterialTheme.typography.labelMedium.tabular(),
                                 color = textSecondary
                             )
 
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = primaryTeal.copy(alpha = 0.12f),
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
                                 modifier = Modifier.clickable { onAddSubscription() }
                             ) {
                                 Text(
                                     text = if (isZh) "+ 新增定期項目" else "+ Add Item",
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = primaryTeal,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    color = primary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                                 )
                             }
                         }
@@ -2591,7 +3150,7 @@ private fun PlanningScreenContent(
                         if (uiState.subscriptions.isEmpty()) {
                             Text(
                                 text = if (isZh) "尚無固定收支項目，點擊上方按鈕新增。" else "No recurring items.",
-                                fontSize = 12.sp,
+                                style = MaterialTheme.typography.bodySmall,
                                 color = textSecondary
                             )
                         } else {
@@ -2608,13 +3167,12 @@ private fun PlanningScreenContent(
                                         Column {
                                             Text(
                                                 text = sub.name,
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                                 color = textPrimary
                                             )
                                             Text(
-                                                text = "每月 ${sub.billingDay} 日",
-                                                fontSize = 11.sp,
+                                                text = if (isZh) "每月 ${sub.billingDay} 日" else "Day ${sub.billingDay} monthly",
+                                                style = MaterialTheme.typography.labelSmall,
                                                 color = textSecondary
                                             )
                                         }
@@ -2622,20 +3180,18 @@ private fun PlanningScreenContent(
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Text(
                                                 text = "${if (isIncome) "+" else "-"}$${String.format(Locale.getDefault(), "%,.0f", sub.amount)}",
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                fontFamily = FontFamily.Monospace,
-                                                color = if (isIncome) primaryTeal else Color(0xFFFB7185)
+                                                style = MaterialTheme.typography.titleSmall.tabular(),
+                                                color = if (isIncome) ext.income else ext.expense
                                             )
                                             IconButton(
                                                 onClick = { onDeleteSubscription(sub) },
-                                                modifier = Modifier.size(24.dp).padding(start = 4.dp)
+                                                modifier = Modifier.size(40.dp)
                                             ) {
                                                 Icon(
                                                     imageVector = Icons.Default.Delete,
                                                     contentDescription = "刪除",
                                                     tint = textSecondary,
-                                                    modifier = Modifier.size(14.dp)
+                                                    modifier = Modifier.size(16.dp)
                                                 )
                                             }
                                         }
@@ -2648,7 +3204,6 @@ private fun PlanningScreenContent(
             }
         }
 
-        // Bottom spacer for FAB
         item {
             Spacer(modifier = Modifier.height(96.dp))
         }
@@ -2661,6 +3216,7 @@ fun AddGoalDialog(
     onDismissRequest: () -> Unit,
     onConfirm: (title: String, targetAmount: Double, currentAmount: Double) -> Unit
 ) {
+    val ext = DebitDesign.colors
     var title by remember { mutableStateOf("") }
     var targetAmountStr by remember { mutableStateOf("") }
     var currentAmountStr by remember { mutableStateOf("") }
@@ -2668,12 +3224,12 @@ fun AddGoalDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
+        containerColor = ext.cardSurface,
         title = {
             Text(
                 text = if (isZh) "新增存錢目標" else "New Savings Goal",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
@@ -2684,30 +3240,32 @@ fun AddGoalDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(if (isZh) "目標名稱 (例如：日本冬季旅遊基金 🗻)" else "Goal Title") },
+                    label = { Text(if (isZh) "目標名稱 (例如：日本冬季旅遊基金)" else "Goal Title") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
 
                 OutlinedTextField(
                     value = targetAmountStr,
                     onValueChange = { targetAmountStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
                     label = { Text(if (isZh) "目標金額 ($)" else "Target Amount ($)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
 
                 OutlinedTextField(
                     value = currentAmountStr,
                     onValueChange = { currentAmountStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
                     label = { Text(if (isZh) "已存入金額 (選填，預設 0)" else "Current Amount") },
-                    keyboardOptions = KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
             }
         },
@@ -2721,10 +3279,9 @@ fun AddGoalDialog(
                         onDismissRequest()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
-                shape = RoundedCornerShape(12.dp)
+                shape = CircleShape
             ) {
-                Text(if (isZh) "建立目標" else "Create Goal", color = Color.White)
+                Text(if (isZh) "建立目標" else "Create Goal", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -2747,6 +3304,7 @@ fun SetCategoryBudgetDialog(
     onDelete: ((category: String) -> Unit)? = null
 ) {
     val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
     var selectedCategory by remember { mutableStateOf(categoryName ?: availableCategories.first()) }
     var limitStr by remember {
         mutableStateOf(if (currentLimit > 0) currentLimit.toInt().toString() else "")
@@ -2754,16 +3312,17 @@ fun SetCategoryBudgetDialog(
 
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(28.dp),
+        containerColor = ext.cardSurface,
         title = {
             Text(
                 text = if (categoryName != null) {
-                    if (isZh) "設定「$categoryName」預算" else "Set Budget for $categoryName"
+                    val localizedCat = AppStrings.getCategoryName(categoryName, language)
+                    if (isZh) "設定「$localizedCat」預算" else "Set Budget for $localizedCat"
                 } else {
                     if (isZh) "新增分類預算" else "New Category Budget"
                 },
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
+                style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
@@ -2774,8 +3333,7 @@ fun SetCategoryBudgetDialog(
                 if (categoryName == null) {
                     Text(
                         text = if (isZh) "選擇消費分類" else "Select Category",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelMedium
                     )
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(availableCategories) { cat ->
@@ -2783,7 +3341,7 @@ fun SetCategoryBudgetDialog(
                             FilterChip(
                                 selected = isSel,
                                 onClick = { selectedCategory = cat },
-                                label = { Text(cat) },
+                                label = { Text(AppStrings.getCategoryName(cat, language)) },
                                 leadingIcon = {
                                     Icon(
                                         imageVector = getCategoryIcon(cat),
@@ -2799,12 +3357,13 @@ fun SetCategoryBudgetDialog(
                 OutlinedTextField(
                     value = limitStr,
                     onValueChange = { limitStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
                     label = { Text(if (isZh) "每月預算上限 ($)" else "Monthly Limit ($)") },
                     placeholder = { Text(if (isZh) "例如：5000" else "e.g. 5000") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 )
 
                 if (currentLimit > 0 && onDelete != null) {
@@ -2831,10 +3390,9 @@ fun SetCategoryBudgetDialog(
                     onConfirm(selectedCategory, limit)
                     onDismissRequest()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
-                shape = RoundedCornerShape(12.dp)
+                shape = CircleShape
             ) {
-                Text(if (isZh) "儲存預算" else "Save Budget", color = Color.White)
+                Text(if (isZh) "儲存預算" else "Save Budget", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -2845,3 +3403,125 @@ fun SetCategoryBudgetDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun EditSavingsGoalDialog(
+    language: AppLanguage,
+    goal: SavingsGoal,
+    onDismissRequest: () -> Unit,
+    onConfirm: (SavingsGoal) -> Unit
+) {
+    val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
+
+    var title by remember { mutableStateOf(goal.title) }
+    var targetAmountStr by remember { mutableStateOf(goal.targetAmount.toInt().toString()) }
+    var currentAmountStr by remember { mutableStateOf(goal.currentAmount.toInt().toString()) }
+    var depositStr by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismissRequest,
+        shape = RoundedCornerShape(28.dp),
+        containerColor = ext.cardSurface,
+        title = {
+            Text(
+                text = if (isZh) "存入資金 / 編輯目標" else "Deposit / Edit Goal",
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedTextField(
+                    value = depositStr,
+                    onValueChange = { depositStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
+                    label = { Text(if (isZh) "本次存入金額 (+$)" else "Deposit Amount (+$)") },
+                    placeholder = { Text(if (isZh) "輸入欲累加的存款金額" else "Amount to add") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(500, 1000, 5000).forEach { quickAdd ->
+                        FilterChip(
+                            selected = false,
+                            onClick = {
+                                val existing = depositStr.toDoubleOrNull() ?: 0.0
+                                depositStr = (existing + quickAdd).toInt().toString()
+                            },
+                            label = { Text("+$${String.format(Locale.getDefault(), "%,d", quickAdd)}", fontSize = 12.sp) }
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(vertical = 2.dp))
+
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(if (isZh) "目標名稱" else "Goal Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                OutlinedTextField(
+                    value = currentAmountStr,
+                    onValueChange = { currentAmountStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
+                    label = { Text(if (isZh) "目前累積金額 ($)" else "Current Saved ($)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                OutlinedTextField(
+                    value = targetAmountStr,
+                    onValueChange = { targetAmountStr = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
+                    label = { Text(if (isZh) "目標總金額 ($)" else "Target Amount ($)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val target = targetAmountStr.toDoubleOrNull() ?: goal.targetAmount
+                    val baseCurrent = currentAmountStr.toDoubleOrNull() ?: goal.currentAmount
+                    val addDeposit = depositStr.toDoubleOrNull() ?: 0.0
+                    if (title.isNotBlank() && target > 0) {
+                        onConfirm(
+                            goal.copy(
+                                title = title.trim(),
+                                targetAmount = target,
+                                currentAmount = (baseCurrent + addDeposit).coerceAtLeast(0.0)
+                            )
+                        )
+                        onDismissRequest()
+                    }
+                },
+                shape = CircleShape
+            ) {
+                Text(if (isZh) "儲存更新" else "Save", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismissRequest) {
+                Text(if (isZh) "取消" else "Cancel")
+            }
+        }
+    )
+}

@@ -26,20 +26,39 @@ object ExportUtils {
 
         // CSV Header
         if (isZh) {
-            sb.append("ID,日期,時間,類別,金額($),備註\n")
+            sb.append("ID,日期,時間,類型,類別,帳戶,總金額($),個人自付($),代墊應收($),已收回($),代墊對象,計入預算,備註\n")
         } else {
-            sb.append("ID,Date,Time,Category,Amount($),Note\n")
+            sb.append("ID,Date,Time,Type,Category,Account,Amount($),PersonalShare($),Receivable($),Reimbursed($),Counterparty,CountInBudget,Note\n")
         }
 
         // CSV Rows
         transactions.sortedBy { it.date }.forEach { tx ->
             val dateStr = dateFormat.format(Date(tx.date))
             val timeStr = timeFormat.format(Date(tx.date))
+            val typeStr = when (tx.type) {
+                com.example.debit.data.TransactionType.INCOME -> if (tx.isReimbursementIncome) {
+                    if (isZh) "代墊回款" else "Reimbursement"
+                } else {
+                    if (isZh) "收入" else "Income"
+                }
+                com.example.debit.data.TransactionType.TRANSFER -> if (isZh) "轉帳" else "Transfer"
+                com.example.debit.data.TransactionType.EXPENSE -> if (isZh) "支出" else "Expense"
+            }
             val catStr = AppStrings.getCategoryName(tx.category, language)
-            val noteClean = tx.note.replace(",", " ").replace("\n", " ")
-            val amountStr = if (tx.amount % 1.0 == 0.0) tx.amount.toInt().toString() else tx.amount.toString()
+            val accClean = tx.accountName.replace("\"", "\"\"")
+            val counterpartyClean = tx.splitCounterparty.replace(",", " ").replace("\"", "\"\"")
+            val noteClean = tx.note.replace(",", " ").replace("\n", " ").replace("\"", "\"\"")
+            fun fmtNum(v: Double): String = if (v % 1.0 == 0.0) v.toInt().toString() else String.format(Locale.US, "%.2f", v)
+            val amountStr = fmtNum(tx.amount)
+            val personalStr = if (tx.type == com.example.debit.data.TransactionType.EXPENSE) fmtNum(tx.personalExpenseAmount) else "-"
+            val receivableStr = if (tx.hasSplitBill) fmtNum(tx.receivableAmount) else "0"
+            val reimbursedStr = if (tx.hasSplitBill) fmtNum(tx.reimbursedAmount) else "0"
+            val countInBudgetStr = when (tx.type) {
+                com.example.debit.data.TransactionType.EXPENSE -> if (!tx.deductFromPool && tx.personalExpenseAmount > 0.0) (if (isZh) "是" else "Yes") else (if (isZh) "否" else "No")
+                else -> "-"
+            }
 
-            sb.append("${tx.id},$dateStr,$timeStr,\"$catStr\",$amountStr,\"$noteClean\"\n")
+            sb.append("${tx.id},$dateStr,$timeStr,$typeStr,\"$catStr\",\"$accClean\",$amountStr,$personalStr,$receivableStr,$reimbursedStr,\"$counterpartyClean\",$countInBudgetStr,\"$noteClean\"\n")
         }
 
         val exportDate = SimpleDateFormat("yyyyMMdd_HHmm", Locale.getDefault()).format(Date())

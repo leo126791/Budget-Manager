@@ -13,11 +13,15 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Work
 import androidx.compose.ui.graphics.vector.ImageVector
 
 fun getCategoryIcon(category: String): ImageVector {
     return when {
+        category == "代墊回款" || category.contains("代墊") || category.contains("拆帳") -> Icons.Default.Groups
+        category.contains("轉帳") -> Icons.Default.SwapHoriz
         category.contains("洗衣") || category.contains("烘衣") -> Icons.Default.LocalLaundryService
         category == "餐飲" || category.contains("餐") -> Icons.Default.Restaurant
         category == "交通" -> Icons.Default.DirectionsSubway

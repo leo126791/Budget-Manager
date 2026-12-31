@@ -2,8 +2,10 @@ package com.example.debit.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,7 +54,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,69 +63,97 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.Transaction
-import com.example.debit.data.TransactionType
+import com.example.debit.ui.theme.DebitDesign
+import com.example.debit.ui.theme.LedgerChartPaletteDark
+import com.example.debit.ui.theme.tabular
 import com.example.debit.ui.utils.AppStrings
 import com.example.debit.ui.utils.DateFormatUtils
+import com.example.debit.ui.utils.DebitSprings
 import com.example.debit.ui.utils.getCategoryIcon
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-val pieChartColors = listOf(
-    Color(0xFF10B981), // Emerald
-    Color(0xFF8B5CF6), // Violet / Purple
-    Color(0xFF06B6D4), // Sky / Cyan
-    Color(0xFFF59E0B), // Amber Gold
-    Color(0xFFF43F5E), // Rose Coral
-    Color(0xFF3B82F6), // Blue
-    Color(0xFFEC4899), // Pink
-    Color(0xFF64748B)  // Slate
-)
+val pieChartColors = LedgerChartPaletteDark
 
+/**
+ * M3E Connected ButtonGroup / Shape-Morphing Segmented Switcher.
+ * Selected segment morphs smoothly to a full pill (24.dp) while unselected items sit cleanly
+ * inside the stepped surface track with crisp 10.dp inner corners.
+ */
 @Composable
 fun FintechSegmentedTabs(
     options: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    isDarkMode: Boolean = true
+    isDarkMode: Boolean = DebitDesign.colors.isDark
 ) {
-    val containerBg = if (isDarkMode) Color(0xFF18201C) else Color(0xFFF1F5F9)
-    val containerBorder = if (isDarkMode) Color(0xFF26332B) else Color(0xFFE2E8F0)
-    val selectedBg = if (isDarkMode) Color(0xFF184E38) else Color(0xFF0F766E)
-    val selectedBorder = if (isDarkMode) Color(0xFF2DD4BF).copy(alpha = 0.35f) else Color(0xFF0F766E).copy(alpha = 0.25f)
-    val selectedText = Color.White
-    val unselectedText = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val haptic = LocalHapticFeedback.current
+    val ext = DebitDesign.colors
+    val containerBg = MaterialTheme.colorScheme.surfaceContainer
+    val containerBorder = ext.cardBorder
 
     Surface(
-        shape = CircleShape,
+        shape = RoundedCornerShape(22.dp),
         color = containerBg,
         border = BorderStroke(1.dp, containerBorder),
         modifier = modifier
     ) {
         Row(
-            modifier = Modifier.padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             options.forEachIndexed { index, title ->
                 val isSelected = selectedIndex == index
+                val cornerRadius by animateDpAsState(
+                    targetValue = if (isSelected) 20.dp else 10.dp,
+                    animationSpec = DebitSprings.expressiveSpatial(),
+                    label = "m3eSegmentCorner"
+                )
+                val segBg by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                    animationSpec = DebitSprings.smoothUtility(),
+                    label = "m3eSegmentBg"
+                )
+                val segText by animateColorAsState(
+                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    animationSpec = DebitSprings.smoothUtility(),
+                    label = "m3eSegmentText"
+                )
+
                 Surface(
-                    shape = CircleShape,
-                    color = if (isSelected) selectedBg else Color.Transparent,
-                    border = if (isSelected) BorderStroke(1.dp, selectedBorder) else null,
+                    shape = RoundedCornerShape(cornerRadius),
+                    color = segBg,
                     modifier = Modifier
                         .weight(1f)
-                        .clickable { onSelect(index) }
+                        .heightIn(min = 36.dp)
+                        .clip(RoundedCornerShape(cornerRadius))
+                        .clickable {
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            onSelect(index)
+                        }
                 ) {
-                    Text(
-                        text = title,
-                        fontSize = 12.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) selectedText else unselectedText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 7.dp)
-                    )
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            ),
+                            color = segText,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
@@ -136,26 +168,22 @@ fun ExpensePieChartCard(
     transactions: List<Transaction>,
     language: AppLanguage,
     selectedYearMonth: String = "",
-    isDarkMode: Boolean = true,
+    isDarkMode: Boolean = DebitDesign.colors.isDark,
     modifier: Modifier = Modifier
 ) {
     var selectedChartIndex by remember { mutableIntStateOf(0) }
-    val cardBg = if (isDarkMode) Color(0xFF121714) else Color.White
-    val cardBorder = if (isDarkMode) Color(0xFF1F2923) else Color(0xFFE2E8F0)
+    val ext = DebitDesign.colors
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = cardBg
-        ),
-        border = BorderStroke(1.dp, cardBorder)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            // Linear-Style Segmented Capsule Switch
             FintechSegmentedTabs(
                 options = listOf(
                     AppStrings.get("pie_chart", language),
@@ -171,11 +199,11 @@ fun ExpensePieChartCard(
                 targetState = selectedChartIndex,
                 transitionSpec = {
                     if (targetState > initialState) {
-                        (slideInHorizontally { width -> width / 3 } + fadeIn(tween(250))) togetherWith
-                                (slideOutHorizontally { width -> -width / 3 } + fadeOut(tween(250)))
+                        (slideInHorizontally(DebitSprings.expressiveSpatial()) { width -> width / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(DebitSprings.expressiveSpatial()) { width -> -width / 4 } + fadeOut(tween(180)))
                     } else {
-                        (slideInHorizontally { width -> -width / 3 } + fadeIn(tween(250))) togetherWith
-                                (slideOutHorizontally { width -> width / 3 } + fadeOut(tween(250)))
+                        (slideInHorizontally(DebitSprings.expressiveSpatial()) { width -> -width / 4 } + fadeIn(tween(220))) togetherWith
+                            (slideOutHorizontally(DebitSprings.expressiveSpatial()) { width -> width / 4 } + fadeOut(tween(180)))
                     }.using(SizeTransform(clip = false))
                 },
                 label = "ChartSwitchAnimation"
@@ -208,37 +236,38 @@ private fun DonutChartContent(
     totalExpense: Double,
     totalBudget: Double,
     language: AppLanguage,
-    isDarkMode: Boolean = true
+    isDarkMode: Boolean
 ) {
+    val ext = DebitDesign.colors
+    val palette = ext.chartPalette
     val baseAmount = if (totalBudget > 0) maxOf(totalBudget, totalExpense) else totalExpense
     val sortedEntries = categoryExpenses.entries
         .filter { it.value > 0 }
         .sortedByDescending { it.value }
 
-    val trackColor = if (isDarkMode) Color(0xFF222B26) else Color(0xFFF1F5F9)
-    val textPrimary = if (isDarkMode) Color.White else Color(0xFF0F172A)
-    val textSecondary = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
     val remainingBudget = if (totalBudget > 0) maxOf(0.0, totalBudget - totalExpense) else 0.0
 
     val animationProgress = remember { Animatable(0f) }
     LaunchedEffect(categoryExpenses, totalBudget) {
-        animationProgress.animateTo(1f, animationSpec = tween(durationMillis = 800))
+        animationProgress.animateTo(1f, animationSpec = tween(durationMillis = 700))
     }
 
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Donut Chart Canvas
+        // Expressive Segmented Donut Ring with Clean Gap
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(136.dp)
+            modifier = Modifier.size(140.dp)
         ) {
-            Canvas(modifier = Modifier.size(126.dp)) {
-                val strokeWidth = 22.dp.toPx()
+            Canvas(modifier = Modifier.size(128.dp)) {
+                val strokeWidth = 20.dp.toPx()
 
-                // Background track
                 drawArc(
                     color = trackColor,
                     startAngle = -90f,
@@ -247,22 +276,23 @@ private fun DonutChartContent(
                     style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                 )
 
-                // Category slices
                 var startAngle = -90f
                 sortedEntries.forEachIndexed { index, entry ->
-                    val sweepAngle = ((entry.value / baseAmount) * 360f * animationProgress.value).toFloat()
-                    val color = pieChartColors[index % pieChartColors.size]
+                    val rawSweep = ((entry.value / baseAmount) * 360f * animationProgress.value).toFloat()
+                    val gap = if (sortedEntries.size > 1 && rawSweep > 6f) 4f else 0f
+                    val sweepAngle = (rawSweep - gap).coerceAtLeast(0.8f)
+                    val color = palette[index % palette.size]
 
-                    if (sweepAngle > 0.5f) {
+                    if (rawSweep > 0.5f) {
                         drawArc(
                             color = color,
-                            startAngle = startAngle,
+                            startAngle = startAngle + gap / 2f,
                             sweepAngle = sweepAngle,
                             useCenter = false,
                             style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         )
                     }
-                    startAngle += sweepAngle
+                    startAngle += rawSweep
                 }
             }
 
@@ -276,47 +306,41 @@ private fun DonutChartContent(
                     }
                     Text(
                         text = AppStrings.get("budget_usage", language),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = textSecondary
                     )
                     Text(
                         text = usageText,
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.SansSerif,
-                        color = if (totalExpense > totalBudget) {
-                            if (isDarkMode) Color(0xFFF43F5E) else Color(0xFFE11D48)
-                        } else {
-                            if (isDarkMode) Color(0xFF10B981) else Color(0xFF0F766E)
-                        }
+                        style = MaterialTheme.typography.headlineMedium.tabular().copy(
+                            fontWeight = FontWeight.Black,
+                            fontSize = 25.sp
+                        ),
+                        color = if (totalExpense > totalBudget) ext.expense else MaterialTheme.colorScheme.primary
                     )
                 } else {
                     Text(
                         text = AppStrings.get("total_expense", language),
-                        fontSize = 11.sp,
+                        style = MaterialTheme.typography.labelSmall,
                         color = textSecondary
                     )
                     Text(
                         text = "$${String.format(Locale.getDefault(), "%,.0f", totalExpense)}",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.titleLarge.tabular().copy(fontWeight = FontWeight.Black),
                         color = textPrimary
                     )
                 }
             }
         }
 
-        // Category Breakdown in Edge-to-edge Flat Rows
+        // Category Breakdown Rows
         Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
             modifier = Modifier
                 .weight(1f)
                 .animateContentSize()
         ) {
             sortedEntries.take(4).forEachIndexed { index, entry ->
-                val color = pieChartColors[index % pieChartColors.size]
+                val color = palette[index % palette.size]
                 val percent = if (totalExpense > 0) ((entry.value / totalExpense) * 100).toInt() else 0
                 val catName = AppStrings.getCategoryName(entry.key, language)
 
@@ -324,55 +348,57 @@ private fun DonutChartContent(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Category icon with soft color pill
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(color.copy(alpha = if (isDarkMode) 0.18f else 0.14f)),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = color.copy(alpha = if (isDarkMode) 0.20f else 0.14f),
+                        modifier = Modifier.size(26.dp)
                     ) {
-                        Icon(
-                            imageVector = getCategoryIcon(entry.key),
-                            contentDescription = catName,
-                            tint = color,
-                            modifier = Modifier.size(13.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = getCategoryIcon(entry.key),
+                                contentDescription = catName,
+                                tint = color,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
                         text = catName,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDarkMode) Color(0xFFE2E8F0) else Color(0xFF1E293B),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
 
-                    // Percentage pill badge (represents share of total expenses)
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = color.copy(alpha = if (isDarkMode) 0.15f else 0.12f),
+                        shape = RoundedCornerShape(6.dp),
+                        color = color.copy(alpha = if (isDarkMode) 0.18f else 0.12f),
                         modifier = Modifier.padding(horizontal = 6.dp)
                     ) {
                         Text(
                             text = "$percent%",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.labelSmall.tabular().copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
                             color = color,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
                         )
                     }
 
-                    // Bold Tabular Amount
                     Text(
                         text = "$${String.format(Locale.getDefault(), "%,.0f", entry.value)}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall.tabular().copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
                         color = textPrimary
                     )
                 }
@@ -380,34 +406,30 @@ private fun DonutChartContent(
 
             if (totalBudget > 0 && remainingBudget > 0) {
                 val unusedLabel = AppStrings.get("unused_budget", language)
-                val unusedPillBg = if (isDarkMode) Color(0xFF26322C) else Color(0xFFF1F5F9)
-                val unusedDotColor = if (isDarkMode) Color(0xFF64748B) else Color(0xFF94A3B8)
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(unusedPillBg),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(26.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(unusedDotColor)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.outline)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
 
                     Text(
                         text = unusedLabel,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Normal,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp),
                         color = textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -416,9 +438,10 @@ private fun DonutChartContent(
 
                     Text(
                         text = "$${String.format(Locale.getDefault(), "%,.0f", remainingBudget)}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        fontFamily = FontFamily.Monospace,
+                        style = MaterialTheme.typography.bodySmall.tabular().copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ),
                         color = textSecondary
                     )
                 }
@@ -433,8 +456,9 @@ private fun DailyUsageChartContent(
     totalExpense: Double,
     language: AppLanguage,
     selectedYearMonth: String,
-    isDarkMode: Boolean = true
+    isDarkMode: Boolean
 ) {
+    val ext = DebitDesign.colors
     val ymParts = selectedYearMonth.split("-")
     val calTarget = Calendar.getInstance().apply {
         if (ymParts.size == 2) {
@@ -459,11 +483,12 @@ private fun DailyUsageChartContent(
         for (i in 1..daysInMonth) map[i] = 0.0
         val calTx = Calendar.getInstance()
         transactions.forEach { tx ->
-            if (tx.type == TransactionType.EXPENSE) {
+            val personalAmt = tx.personalExpenseAmount
+            if (personalAmt > 0.0) {
                 calTx.timeInMillis = tx.date
                 if (calTx.get(Calendar.YEAR) == targetYear && calTx.get(Calendar.MONTH) == targetMonth) {
                     val d = calTx.get(Calendar.DAY_OF_MONTH)
-                    map[d] = (map[d] ?: 0.0) + tx.amount
+                    map[d] = (map[d] ?: 0.0) + personalAmt
                 }
             }
         }
@@ -478,22 +503,14 @@ private fun DailyUsageChartContent(
     }
     val avgDaily = if (activeDays > 0) totalExpense / activeDays else 0.0
 
-    val primaryColor = if (isDarkMode) Color(0xFF10B981) else Color(0xFF0F766E)
-    val trackColor = if (isDarkMode) Color(0xFF1F2923) else Color(0xFFF1F5F9)
-    val activeBarColor = if (isDarkMode) Color(0xFF34D399) else Color(0xFF14B8A6)
-    val textSecondary = if (isDarkMode) Color(0xFF64748B) else Color(0xFF94A3B8)
-
-    val avgBadgeBg = if (isDarkMode) Color(0xFF17241D) else Color(0xFFECFDF5)
-    val avgBadgeBorder = if (isDarkMode) Color(0xFF233B2E) else Color(0xFFA7F3D0)
-    val avgBadgeText = if (isDarkMode) Color(0xFF6EE7B7) else Color(0xFF047857)
-
-    val maxBadgeBg = if (isDarkMode) Color(0xFF1C2420) else Color(0xFFF8FAFC)
-    val maxBadgeBorder = if (isDarkMode) Color(0xFF28362E) else Color(0xFFE2E8F0)
-    val maxBadgeText = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val activeBarColor = ext.income
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
 
     val animationProgress = remember { Animatable(0f) }
     LaunchedEffect(transactions) {
-        animationProgress.animateTo(1f, animationSpec = tween(durationMillis = 800))
+        animationProgress.animateTo(1f, animationSpec = tween(durationMillis = 700))
     }
 
     val dailyAvgLabel = AppStrings.get("daily_avg", language)
@@ -502,7 +519,7 @@ private fun DailyUsageChartContent(
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -510,44 +527,41 @@ private fun DailyUsageChartContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = avgBadgeBg,
-                border = BorderStroke(1.dp, avgBadgeBorder)
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.22f))
             ) {
                 Text(
                     text = "$dailyAvgLabel: $${String.format(Locale.getDefault(), "%,.0f", avgDaily)}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = avgBadgeText,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
 
             Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = maxBadgeBg,
-                border = BorderStroke(1.dp, maxBadgeBorder)
+                shape = RoundedCornerShape(10.dp),
+                color = ext.cardElevated,
+                border = BorderStroke(1.dp, ext.cardBorder)
             ) {
                 Text(
                     text = "$dailyMaxLabel: $${String.format(Locale.getDefault(), "%,.0f", maxDaily)}",
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = maxBadgeText,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.SemiBold),
+                    color = textSecondary,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
         }
 
-        // Daily Bar Chart Canvas
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(110.dp)
+                .height(114.dp)
         ) {
             val canvasWidth = size.width
             val canvasHeight = size.height
             val barCount = daysInMonth
-            val spacing = 2.dp.toPx()
+            val spacing = 2.5.dp.toPx()
             val totalSpacing = spacing * (barCount + 1)
             val barWidth = maxOf(2f, (canvasWidth - totalSpacing) / barCount)
 
@@ -556,7 +570,7 @@ private fun DailyUsageChartContent(
 
             for (d in 1..daysInMonth) {
                 val spent = dailyMap[d] ?: 0.0
-                val barHeight = ((spent / maxDaily) * (canvasHeight - 16.dp.toPx()) * animationProgress.value).toFloat()
+                val barHeight = ((spent / maxDaily) * (canvasHeight - 14.dp.toPx()) * animationProgress.value).toFloat()
                 val x = spacing + (d - 1) * (barWidth + spacing)
                 val y = canvasHeight - barHeight
 
@@ -567,7 +581,7 @@ private fun DailyUsageChartContent(
                 }
 
                 drawRoundRect(
-                    color = trackColor.copy(alpha = if (isDarkMode) 0.5f else 0.8f),
+                    color = trackColor.copy(alpha = if (isDarkMode) 0.55f else 0.75f),
                     topLeft = Offset(x, 0f),
                     size = Size(barWidth, canvasHeight),
                     cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f)
@@ -588,10 +602,11 @@ private fun DailyUsageChartContent(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("${dayUnitLabel}1", fontSize = 10.sp, color = textSecondary)
-            Text("${dayUnitLabel}10", fontSize = 10.sp, color = textSecondary)
-            Text("${dayUnitLabel}20", fontSize = 10.sp, color = textSecondary)
-            Text("${dayUnitLabel}${daysInMonth}", fontSize = 10.sp, color = textSecondary)
+            val isZh = language == AppLanguage.ZH
+            Text(if (isZh) "1$dayUnitLabel" else "${dayUnitLabel}1", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+            Text(if (isZh) "10$dayUnitLabel" else "${dayUnitLabel}10", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+            Text(if (isZh) "20$dayUnitLabel" else "${dayUnitLabel}20", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+            Text(if (isZh) "$daysInMonth$dayUnitLabel" else "${dayUnitLabel}$daysInMonth", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
         }
     }
 }
@@ -601,58 +616,52 @@ fun ExpenseTrendLineChartCard(
     transactions: List<Transaction>,
     language: AppLanguage,
     selectedYearMonth: String = "",
-    isDarkMode: Boolean = true,
+    isDarkMode: Boolean = DebitDesign.colors.isDark,
     modifier: Modifier = Modifier
 ) {
     var isMonthlyMode by remember { mutableStateOf(false) }
     val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
 
-    val cardBg = if (isDarkMode) Color(0xFF121714) else Color.White
-    val cardBorder = if (isDarkMode) Color(0xFF1F2923) else Color(0xFFE2E8F0)
-    val textPrimary = if (isDarkMode) Color.White else Color(0xFF0F172A)
-    val textSecondary = if (isDarkMode) Color(0xFF64748B) else Color(0xFF94A3B8)
-    val gridColor = if (isDarkMode) Color(0xFF222B26) else Color(0xFFE2E8F0)
-    val primaryColor = if (isDarkMode) Color(0xFF10B981) else Color(0xFF0F766E)
-    val splineColor = if (isDarkMode) Color(0xFF34D399) else Color(0xFF0D9488)
-
-    val peakBadgeBg = if (isDarkMode) Color(0xFF16251E) else Color(0xFFECFDF5)
-    val peakBadgeBorder = if (isDarkMode) Color(0xFF243B2F) else Color(0xFFA7F3D0)
-    val peakBadgeText = if (isDarkMode) Color(0xFF6EE7B7) else Color(0xFF047857)
-
-    val avgBadgeBg = if (isDarkMode) Color(0xFF1A221E) else Color(0xFFF8FAFC)
-    val avgBadgeBorder = if (isDarkMode) Color(0xFF26332C) else Color(0xFFE2E8F0)
-    val avgBadgeText = if (isDarkMode) Color(0xFF94A3B8) else Color(0xFF64748B)
+    val textPrimary = MaterialTheme.colorScheme.onSurface
+    val textSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val gridColor = ext.cardBorder
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val splineColor = MaterialTheme.colorScheme.primary
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = cardBg
-        ),
-        border = BorderStroke(1.dp, cardBorder)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
+        border = BorderStroke(1.dp, ext.cardBorder)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
+            modifier = Modifier.padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header Row: Title + Linear Segmented Capsule
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = if (isZh) "消費走勢圖" else "Expense Trend Chart",
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimary
-                )
+                Column {
+                    Text(
+                        text = if (isZh) "消費走勢圖" else "Expense Trend",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = textPrimary
+                    )
+                    Text(
+                        text = if (isZh) "追蹤單日與近六個月支出節奏" else "Daily & 6-month trajectory",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = textSecondary
+                    )
+                }
 
                 FintechSegmentedTabs(
                     options = listOf(if (isZh) "日趨勢" else "Daily", if (isZh) "月趨勢" else "Monthly"),
                     selectedIndex = if (!isMonthlyMode) 0 else 1,
                     onSelect = { isMonthlyMode = it == 1 },
-                    modifier = Modifier.width(160.dp),
+                    modifier = Modifier.width(156.dp),
                     isDarkMode = isDarkMode
                 )
             }
@@ -690,22 +699,22 @@ fun ExpenseTrendLineChartCard(
                 val targetMonth = calTarget.get(Calendar.MONTH)
                 val daysInMonth = calTarget.getActualMaximum(Calendar.DAY_OF_MONTH)
 
-                // Map data points
                 val dataPoints: List<Pair<String, Double>> = if (!isMonthlyMode) {
                     val dailyMap = mutableMapOf<Int, Double>()
                     for (d in 1..daysInMonth) dailyMap[d] = 0.0
 
                     val calTx = Calendar.getInstance()
                     transactions.forEach { tx ->
-                        if (tx.type == TransactionType.EXPENSE) {
+                        val personalAmt = tx.personalExpenseAmount
+                        if (personalAmt > 0.0) {
                             calTx.timeInMillis = tx.date
                             if (calTx.get(Calendar.YEAR) == targetYear && calTx.get(Calendar.MONTH) == targetMonth) {
                                 val day = calTx.get(Calendar.DAY_OF_MONTH)
-                                dailyMap[day] = (dailyMap[day] ?: 0.0) + tx.amount
+                                dailyMap[day] = (dailyMap[day] ?: 0.0) + personalAmt
                             }
                         }
                     }
-                    dailyMap.entries.map { "${it.key}日" to it.value }
+                    dailyMap.entries.map { (if (isZh) "${it.key}日" else "Day ${it.key}") to it.value }
                 } else {
                     val monthlyMap = mutableMapOf<String, Double>()
                     val ymFormat = SimpleDateFormat("yyyy/MM", Locale.getDefault())
@@ -716,69 +725,73 @@ fun ExpenseTrendLineChartCard(
                         monthlyMap[ymFormat.format(calPast.time)] = 0.0
                     }
                     transactions.forEach { tx ->
-                        if (tx.type == TransactionType.EXPENSE) {
+                        val personalAmt = tx.personalExpenseAmount
+                        if (personalAmt > 0.0) {
                             val ym = ymFormat.format(Date(tx.date))
                             if (monthlyMap.containsKey(ym)) {
-                                monthlyMap[ym] = (monthlyMap[ym] ?: 0.0) + tx.amount
+                                monthlyMap[ym] = (monthlyMap[ym] ?: 0.0) + personalAmt
                             }
                         }
                     }
                     monthlyMap.entries.map { (ym, amount) ->
-                        val monthLabel = ym.takeLast(2) + "月"
+                        val monthLabel = if (isZh) ym.takeLast(2) + "月" else ym.takeLast(2)
                         monthLabel to amount
                     }
                 }
 
-                val maxVal = maxOf(10.0, dataPoints.maxOfOrNull { it.second } ?: 10.0)
+                val actualPeakVal = dataPoints.maxOfOrNull { it.second } ?: 0.0
+                val maxVal = maxOf(10.0, actualPeakVal)
                 val avgVal = if (dataPoints.isNotEmpty()) dataPoints.map { it.second }.average() else 0.0
                 val peakPoint = dataPoints.maxByOrNull { it.second }
 
                 val animProgress = remember { Animatable(0f) }
                 LaunchedEffect(isMonthlyMode, transactions) {
-                    animProgress.animateTo(1f, animationSpec = tween(700))
+                    animProgress.animateTo(1f, animationSpec = tween(650))
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    // KPI Callout Badges
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = peakBadgeBg,
-                            border = BorderStroke(1.dp, peakBadgeBorder)
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            border = BorderStroke(1.dp, primaryColor.copy(alpha = 0.22f))
                         ) {
+                            val peakLabelPrefix = if (isMonthlyMode) {
+                                if (isZh) "單月最高" else "Monthly Peak"
+                            } else {
+                                if (isZh) "單日最高" else "Daily Peak"
+                            }
+                            val peakSuffix = if (actualPeakVal > 0 && peakPoint != null) " (${peakPoint.first})" else ""
                             Text(
-                                text = if (isZh) "單日最高: $${String.format(Locale.getDefault(), "%,.0f", maxVal)} (${peakPoint?.first ?: ""})" else "Peak: $${String.format(Locale.getDefault(), "%,.0f", maxVal)}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = peakBadgeText,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                text = "$peakLabelPrefix: $${String.format(Locale.getDefault(), "%,.0f", actualPeakVal)}$peakSuffix",
+                                style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
 
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = avgBadgeBg,
-                            border = BorderStroke(1.dp, avgBadgeBorder)
+                            shape = RoundedCornerShape(10.dp),
+                            color = ext.cardElevated,
+                            border = BorderStroke(1.dp, ext.cardBorder)
                         ) {
                             Text(
                                 text = if (isZh) "平均支出: $${String.format(Locale.getDefault(), "%,.0f", avgVal)}" else "Avg: $${String.format(Locale.getDefault(), "%,.0f", avgVal)}",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = avgBadgeText,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                style = MaterialTheme.typography.labelSmall.tabular().copy(fontWeight = FontWeight.Medium),
+                                color = textSecondary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
                     }
 
-                    // Cubic Bezier Area Chart Canvas
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(145.dp)
+                            .height(148.dp)
                     ) {
                         val w = size.width
                         val h = size.height
@@ -786,8 +799,7 @@ fun ExpenseTrendLineChartCard(
                         val chartW = w - pad * 2
                         val chartH = h - pad * 2
 
-                        // Dashed Grid horizontal lines
-                        val dashEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                        val dashEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
                         for (i in 0..3) {
                             val yLine = pad + (chartH / 3f) * i
                             drawLine(
@@ -828,13 +840,12 @@ fun ExpenseTrendLineChartCard(
                                 close()
                             }
 
-                            // Soft gradient area fill
                             drawPath(
                                 path = fillPath,
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        primaryColor.copy(alpha = if (isDarkMode) 0.40f else 0.22f),
-                                        primaryColor.copy(alpha = if (isDarkMode) 0.08f else 0.04f),
+                                        primaryColor.copy(alpha = if (isDarkMode) 0.34f else 0.20f),
+                                        primaryColor.copy(alpha = if (isDarkMode) 0.06f else 0.03f),
                                         Color.Transparent
                                     ),
                                     startY = pad,
@@ -842,30 +853,25 @@ fun ExpenseTrendLineChartCard(
                                 )
                             )
 
-                            // Main spline line
                             drawPath(
                                 path = linePath,
                                 color = splineColor,
                                 style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
                             )
 
-                            // Highlight peak point with glowing aura
-                            val peakIdx = dataPoints.indexOfFirst { it.second == maxVal }
-                            if (peakIdx >= 0 && maxVal > 0) {
+                            val peakIdx = dataPoints.indexOfFirst { it.second == actualPeakVal }
+                            if (peakIdx >= 0 && actualPeakVal > 0) {
                                 val peakPt = points[peakIdx]
-                                // Glow ring
                                 drawCircle(
-                                    color = primaryColor.copy(alpha = if (isDarkMode) 0.25f else 0.20f),
+                                    color = primaryColor.copy(alpha = 0.22f),
                                     radius = 12.dp.toPx(),
                                     center = peakPt
                                 )
-                                // Outer point
                                 drawCircle(
                                     color = primaryColor,
-                                    radius = 5.dp.toPx(),
+                                    radius = 5.5.dp.toPx(),
                                     center = peakPt
                                 )
-                                // Inner white center
                                 drawCircle(
                                     color = Color.White,
                                     radius = 2.5.dp.toPx(),
@@ -875,7 +881,6 @@ fun ExpenseTrendLineChartCard(
                         }
                     }
 
-                    // X-Axis Date distribution
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -883,13 +888,13 @@ fun ExpenseTrendLineChartCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         if (!isMonthlyMode) {
-                            Text("1日", fontSize = 10.sp, color = textSecondary)
-                            Text("10日", fontSize = 10.sp, color = textSecondary)
-                            Text("20日", fontSize = 10.sp, color = textSecondary)
-                            Text("${daysInMonth}日", fontSize = 10.sp, color = textSecondary)
+                            Text(if (isZh) "1日" else "Day 1", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+                            Text(if (isZh) "10日" else "Day 10", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+                            Text(if (isZh) "20日" else "Day 20", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
+                            Text(if (isZh) "${daysInMonth}日" else "Day $daysInMonth", style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
                         } else {
                             dataPoints.forEach { pt ->
-                                Text(pt.first, fontSize = 10.sp, color = textSecondary)
+                                Text(pt.first, style = MaterialTheme.typography.labelSmall.tabular(), fontSize = 10.sp, color = textSecondary)
                             }
                         }
                     }

@@ -1,5 +1,6 @@
 package com.example.debit.ui.dialogs
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,29 +27,29 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.TransactionType
 import com.example.debit.ui.screens.DateGroup
+import com.example.debit.ui.theme.DebitDesign
+import com.example.debit.ui.theme.tabular
 import com.example.debit.ui.utils.AppStrings
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.getCategoryIcon
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
 
 @Composable
 fun MonthlyBreakdownDialog(
@@ -59,6 +60,7 @@ fun MonthlyBreakdownDialog(
     onDismissRequest: () -> Unit
 ) {
     val isZh = language == AppLanguage.ZH
+    val ext = DebitDesign.colors
 
     val activeDaysCount = dateGroups.size
     val dailyAverage = if (activeDaysCount > 0) totalExpense / activeDaysCount else 0.0
@@ -78,15 +80,14 @@ fun MonthlyBreakdownDialog(
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.88f),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp
+            color = ext.cardSurface,
+            border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(20.dp)
             ) {
-                // Dialog Header
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -94,10 +95,10 @@ fun MonthlyBreakdownDialog(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = CircleShape,
+                            shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.size(42.dp)
                         ) {
@@ -106,7 +107,7 @@ fun MonthlyBreakdownDialog(
                                     imageVector = Icons.Default.FormatListNumbered,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(22.dp)
                                 )
                             }
                         }
@@ -114,10 +115,7 @@ fun MonthlyBreakdownDialog(
                         Column {
                             Text(
                                 text = "$monthFormatted " + (if (isZh) "財務開銷明細" else "Monthly Expense Details"),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                )
+                                style = MaterialTheme.typography.titleLarge
                             )
                             Text(
                                 text = if (isZh) "全月消費紀錄總覽 (僅供檢視)" else "Monthly records overview (Read-only)",
@@ -127,7 +125,7 @@ fun MonthlyBreakdownDialog(
                         }
                     }
 
-                    IconButton(onClick = onDismissRequest) {
+                    IconButton(onClick = onDismissRequest, modifier = Modifier.size(44.dp)) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = AppStrings.get("close", language)
@@ -137,18 +135,17 @@ fun MonthlyBreakdownDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Monthly Summary Overview Bar
+                // Solid Stepped KPI Strip
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-                    )
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = ext.cardElevated),
+                    border = BorderStroke(1.dp, ext.cardBorder)
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(vertical = 14.dp, horizontal = 12.dp),
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -161,7 +158,7 @@ fun MonthlyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$${String.format(Locale.getDefault(), "%,.0f", totalExpense)}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.tabular(),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -170,7 +167,7 @@ fun MonthlyBreakdownDialog(
                             modifier = Modifier
                                 .height(28.dp)
                                 .width(1.dp)
-                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                                .background(ext.cardBorder)
                         )
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -182,8 +179,8 @@ fun MonthlyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$activeDaysCount " + AppStrings.get("days_unit", language),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary
+                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
@@ -191,7 +188,7 @@ fun MonthlyBreakdownDialog(
                             modifier = Modifier
                                 .height(28.dp)
                                 .width(1.dp)
-                                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
+                                .background(ext.cardBorder)
                         )
 
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -203,7 +200,7 @@ fun MonthlyBreakdownDialog(
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "$${String.format(Locale.getDefault(), "%,.0f", dailyAverage)}",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.titleMedium.tabular(),
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
@@ -212,7 +209,6 @@ fun MonthlyBreakdownDialog(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // Itemized List by Date
                 if (dateGroups.isEmpty()) {
                     Box(
                         modifier = Modifier
@@ -229,18 +225,16 @@ fun MonthlyBreakdownDialog(
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(dateGroups, key = { it.dateKey }) { dateGroup ->
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                )
+                                shape = RoundedCornerShape(20.dp),
+                                colors = CardDefaults.cardColors(containerColor = ext.cardElevated),
+                                border = BorderStroke(1.dp, ext.cardBorder)
                             ) {
                                 Column(modifier = Modifier.padding(14.dp)) {
-                                    // Date Group Header Bar
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -263,25 +257,36 @@ fun MonthlyBreakdownDialog(
                                             )
                                         }
 
+                                        val dailyNetSign = when {
+                                            dateGroup.totalDailyExpense > 0 -> "-"
+                                            dateGroup.totalDailyExpense < 0 -> "+"
+                                            else -> ""
+                                        }
+                                        val dailyNetColor = if (dateGroup.totalDailyExpense < 0) {
+                                            ext.income
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurface
+                                        }
+
                                         Text(
-                                            text = "$${String.format(Locale.getDefault(), "%,.0f", dateGroup.totalDailyExpense)}",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = MaterialTheme.colorScheme.primary
+                                            text = "$dailyNetSign$${String.format(Locale.getDefault(), "%,.0f", abs(dateGroup.totalDailyExpense))}",
+                                            style = MaterialTheme.typography.titleSmall.tabular().copy(fontWeight = FontWeight.Bold),
+                                            color = dailyNetColor
                                         )
                                     }
 
                                     Spacer(modifier = Modifier.height(8.dp))
-                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                    Spacer(modifier = Modifier.height(6.dp))
+                                    HorizontalDivider(color = ext.cardBorder)
+                                    Spacer(modifier = Modifier.height(8.dp))
 
-                                    // Read-Only Transactions List
                                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         dateGroup.transactions.forEach { tx ->
                                             Surface(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .clip(RoundedCornerShape(12.dp)),
-                                                color = MaterialTheme.colorScheme.surface
+                                                color = ext.cardSurface,
+                                                border = BorderStroke(1.dp, ext.cardBorder.copy(alpha = 0.6f))
                                             ) {
                                                 Row(
                                                     modifier = Modifier
@@ -295,15 +300,15 @@ fun MonthlyBreakdownDialog(
                                                         modifier = Modifier.weight(1f)
                                                     ) {
                                                         Surface(
-                                                            shape = CircleShape,
-                                                            color = MaterialTheme.colorScheme.secondaryContainer,
+                                                            shape = RoundedCornerShape(10.dp),
+                                                            color = MaterialTheme.colorScheme.primaryContainer,
                                                             modifier = Modifier.size(34.dp)
                                                         ) {
                                                             Box(contentAlignment = Alignment.Center) {
                                                                 Icon(
                                                                     imageVector = getCategoryIcon(tx.category),
                                                                     contentDescription = null,
-                                                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                                                     modifier = Modifier.size(18.dp)
                                                                 )
                                                             }
@@ -312,20 +317,24 @@ fun MonthlyBreakdownDialog(
                                                         Spacer(modifier = Modifier.width(10.dp))
 
                                                         Column {
-                                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                                Text(
-                                                                    text = AppStrings.getCategoryName(tx.category, language),
-                                                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
-                                                                )
-                                                            }
+                                                            Text(
+                                                                text = AppStrings.getCategoryName(tx.category, language),
+                                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                                color = MaterialTheme.colorScheme.onSurface
+                                                            )
 
                                                             val timeStr = DateFormatUtils.formatHM(Date(tx.date))
                                                             val localizedNote = tx.note.split(" • ").joinToString(" • ") { AppStrings.getSubCategoryName(it, language) }
-                                                            val detailText = when {
+                                                            val splitHint = if (tx.hasSplitBill) {
+                                                                if (isZh) "自付 $${String.format(Locale.getDefault(), "%,.0f", tx.personalExpenseAmount)}"
+                                                                else "Own $${String.format(Locale.getDefault(), "%,.0f", tx.personalExpenseAmount)}"
+                                                            } else ""
+                                                            val baseDetail = when {
                                                                 localizedNote.isNotBlank() -> "$timeStr • $localizedNote"
-                                                                tx.locationName.isNotBlank() -> "$timeStr • 📍 ${tx.locationName}"
+                                                                tx.locationName.isNotBlank() -> "$timeStr • ${tx.locationName}"
                                                                 else -> timeStr
                                                             }
+                                                            val detailText = if (splitHint.isNotEmpty()) "$baseDetail • $splitHint" else baseDetail
 
                                                             Text(
                                                                 text = detailText,
@@ -337,13 +346,20 @@ fun MonthlyBreakdownDialog(
                                                         }
                                                     }
 
-                                                    val isIncome = tx.type == TransactionType.INCOME
-                                                    val sign = if (isIncome) "+" else "-"
-                                                    val amountColor = if (isIncome) Color(0xFF059669) else MaterialTheme.colorScheme.onSurface
+                                                    val sign = when (tx.type) {
+                                                        TransactionType.INCOME -> "+"
+                                                        TransactionType.TRANSFER -> "⇄ "
+                                                        TransactionType.EXPENSE -> "-"
+                                                    }
+                                                    val amountColor = when (tx.type) {
+                                                        TransactionType.INCOME -> ext.income
+                                                        TransactionType.TRANSFER -> ext.transfer
+                                                        TransactionType.EXPENSE -> MaterialTheme.colorScheme.onSurface
+                                                    }
 
                                                     Text(
                                                         text = "$sign$${String.format(Locale.getDefault(), "%,.0f", tx.amount)}",
-                                                        style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                                                        style = MaterialTheme.typography.bodyLarge.tabular().copy(fontWeight = FontWeight.Bold),
                                                         color = amountColor
                                                     )
                                                 }
@@ -356,16 +372,17 @@ fun MonthlyBreakdownDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                // Bottom Close Button
-                TextButton(
+                OutlinedButton(
                     onClick = onDismissRequest,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, ext.cardBorder),
                     modifier = Modifier.align(Alignment.End)
                 ) {
                     Text(
                         text = AppStrings.get("close", language),
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }

@@ -63,8 +63,7 @@ class BudgetWidgetProvider : AppWidgetProvider() {
                     SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(Date(it.date)) == currentYM
                 }
                 val totalExpense = currentMonthTx
-                    .filter { it.type == TransactionType.EXPENSE }
-                    .sumOf { it.amount }
+                    .sumOf { it.personalExpenseAmount }
 
                 val globalBudget = db.budgetDao().getGlobalTotalBudget().first()
                 val monthBudgets = db.budgetDao().getBudgetsByMonth(currentYM).first()

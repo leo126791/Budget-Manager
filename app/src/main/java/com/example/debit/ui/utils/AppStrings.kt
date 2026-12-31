@@ -12,13 +12,30 @@ object AppStrings {
             "購物" -> "Shopping"
             "交通" -> "Transport"
             "醫療" -> "Medical"
-            "居住" -> "Housing"
+            "居住", "居家" -> "Home"
+            "進修" -> "Education"
+            "更多" -> "More"
             "其他" -> "Other"
             "薪水" -> "Salary"
             "獎金" -> "Bonus"
             "投資" -> "Investment"
             "兼職" -> "Part-time"
+            "零用錢" -> "Allowance"
+            "轉帳" -> "Transfer"
+            "代墊回款" -> "Reimbursement"
             else -> category
+        }
+    }
+
+    fun getAccountName(account: String, language: AppLanguage): String {
+        if (language == AppLanguage.ZH) return account
+        return when (account) {
+            "LINE Pay (中信)" -> "LINE Pay (CTBC)"
+            "現金" -> "Cash"
+            "信用卡" -> "Credit Card"
+            "銀行帳戶" -> "Bank Account"
+            "電子支付" -> "E-Wallet"
+            else -> account
         }
     }
 
