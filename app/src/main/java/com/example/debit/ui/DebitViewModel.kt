@@ -24,6 +24,7 @@ import com.example.debit.ui.dialogs.defaultAccounts
 import com.example.debit.ui.utils.BackupUtils
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.ReminderUtils
+import com.example.debit.ui.utils.SubscriptionBillingCoordinator
 import com.example.debit.ui.utils.SubscriptionScheduleUtils
 import com.example.debit.widget.BudgetWidgetProvider
 import com.example.debit.widget.QuickAddWidgetProvider
@@ -231,41 +232,39 @@ class DebitViewModel(
 
     private val _accountConfigs = MutableStateFlow(settingsPrefs.getAccountConfigs())
     private val subscriptionCheckMutex = Mutex()
-
-    init {
-        viewModelScope.launch {
-            repository.allSubscriptions.collect {
-                checkAndApplyDueSubscriptions()
-            }
-        }
-    }
-
-    private suspend fun checkAndApplyDueSubscriptions() {
-        val nowMs = System.currentTimeMillis()
-        val insertedCount = SubscriptionScheduleUtils.processDueSubscriptions(
-            mutex = subscriptionCheckMutex,
-            nowMs = nowMs,
-            fetchSubscriptions = { repository.getSubscriptionsSnapshot() },
-            fetchTodayTransactionsForLegacyInit = { startMs, endMs ->
-                repository.getRecentTransactions(startMs, endMs)
-            },
-            insertTransaction = { repository.addTransaction(it) },
-            updateSubscription = { repository.updateSubscription(it) },
-            onSubscriptionBilled = { sub ->
-                ReminderUtils.showRecurringItemNotification(
-                    getApplication(),
-                    sub.name,
-                    sub.amount,
-                    sub.type == TransactionType.INCOME,
-                    settingsPrefs.getLanguage()
-                )
-            }
-        )
-
-        if (insertedCount > 0) {
+    private val subscriptionBillingCoordinator = SubscriptionBillingCoordinator(
+        mutex = subscriptionCheckMutex,
+        fetchSubscriptions = { repository.getSubscriptionsSnapshot() },
+        fetchTodayTransactionsForLegacyInit = { startMs, endMs ->
+            repository.getRecentTransactions(startMs, endMs)
+        },
+        insertTransaction = { repository.addTransaction(it) },
+        updateSubscription = { repository.updateSubscription(it) },
+        runInTransaction = { block -> repository.runInTransaction(block) },
+        onSubscriptionBilled = { sub ->
+            ReminderUtils.showRecurringItemNotification(
+                getApplication(),
+                sub.name,
+                sub.amount,
+                sub.type == TransactionType.INCOME,
+                settingsPrefs.getLanguage()
+            )
+        },
+        onBatchCommitted = {
             BudgetWidgetProvider.updateAllWidgets(getApplication())
             triggerAutoBackup()
         }
+    )
+
+    init {
+        subscriptionBillingCoordinator.observeSubscriptions(
+            scope = viewModelScope,
+            subscriptionsFlow = repository.allSubscriptions
+        )
+    }
+
+    fun onAppResumed() {
+        subscriptionBillingCoordinator.onAppResumed(viewModelScope)
     }
 
     private val flow1 = combine(_selectedYearMonth, _themeColor, _appLanguage, _searchQuery, _betaTestingEnabled) { ym, theme, lang, query, beta ->
@@ -338,10 +337,10 @@ class DebitViewModel(
         val dailyReminderEnabled = prefsTuple.dailyReminderEnabled
         val reminderTimesList = prefsTuple.reminderTimesList
 
-        val incomeEnabled = prefsTuple.incomeEnabled
-        val searchEnabled = prefsTuple.searchEnabled
-        val subscriptionEnabled = prefsTuple.subscriptionEnabled
-        val multiAccountEnabled = prefsTuple.multiAccountEnabled
+        val incomeEnabled = betaEnabled && prefsTuple.incomeEnabled
+        val searchEnabled = betaEnabled && prefsTuple.searchEnabled
+        val subscriptionEnabled = betaEnabled && prefsTuple.subscriptionEnabled
+        val multiAccountEnabled = betaEnabled && prefsTuple.multiAccountEnabled
         val modern3DUiEnabled = betaEnabled && prefsTuple.modern3DUiEnabled
         val dragDateReorderEnabled = betaEnabled && prefsTuple.dragDateReorderEnabled
         val themePaletteEnabled = prefsTuple.themePaletteEnabled
@@ -499,10 +498,10 @@ class DebitViewModel(
             isGooglePayListenerEnabled = settingsPrefs.isGooglePayListenerEnabled(),
             isDailyReminderEnabled = settingsPrefs.isDailyReminderEnabled(),
             reminderTimes = settingsPrefs.getReminderTimes(),
-            isIncomeTrackingEnabled = settingsPrefs.isIncomeTrackingEnabled(),
-            isSearchEnabled = settingsPrefs.isSearchEnabled(),
-            isSubscriptionEnabled = settingsPrefs.isSubscriptionEnabled(),
-            isMultiAccountEnabled = settingsPrefs.isMultiAccountEnabled(),
+            isIncomeTrackingEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isIncomeTrackingEnabled(),
+            isSearchEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isSearchEnabled(),
+            isSubscriptionEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isSubscriptionEnabled(),
+            isMultiAccountEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isMultiAccountEnabled(),
             isModern3DUiEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isModern3DUiEnabled(),
             isDragDateReorderEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isDragDateReorderEnabled(),
             autoBackupEnabled = settingsPrefs.isAutoBackupEnabled(),
@@ -647,7 +646,7 @@ class DebitViewModel(
                     settingsPrefs.setModern3DUiEnabled(s.modern3DUi)
                     settingsPrefs.setDragDateReorderEnabled(s.dragDateReorder)
                     settingsPrefs.setAutoBackupEnabled(s.autoBackup)
-                    settingsPrefs.setThemePaletteEnabled(s.betaTesting && s.themePaletteEnabled)
+                    settingsPrefs.setThemePaletteEnabled(s.themePaletteEnabled)
                     settingsPrefs.setCustomColorHex(s.customColorHex)
                     if (s.accountConfigsRaw.isNotBlank()) {
                         settingsPrefs.setAccountConfigsRaw(s.accountConfigsRaw)
@@ -701,34 +700,42 @@ class DebitViewModel(
         customColorHex: String? = _customColorHex.value
     ) {
         viewModelScope.launch {
+            val effIncome = betaTestingEnabled && incomeTrackingEnabled
+            val effSearch = betaTestingEnabled && searchEnabled
+            val effSub = betaTestingEnabled && subscriptionEnabled
+            val effMultiAcc = betaTestingEnabled && multiAccountEnabled
+            val effModern3D = betaTestingEnabled && modern3DUiEnabled
+            val effDragDate = betaTestingEnabled && dragDateReorderEnabled
+            val effThemePalette = themePaletteEnabled
+
             settingsPrefs.setThemeColor(color)
             settingsPrefs.setLanguage(language)
             settingsPrefs.setBetaTestingEnabled(betaTestingEnabled)
             settingsPrefs.setGooglePayListenerEnabled(googlePayListenerEnabled)
-            settingsPrefs.setIncomeTrackingEnabled(incomeTrackingEnabled)
-            settingsPrefs.setSearchEnabled(searchEnabled)
-            settingsPrefs.setSubscriptionEnabled(subscriptionEnabled)
-            settingsPrefs.setMultiAccountEnabled(multiAccountEnabled)
-            settingsPrefs.setModern3DUiEnabled(modern3DUiEnabled)
-            settingsPrefs.setDragDateReorderEnabled(dragDateReorderEnabled)
+            settingsPrefs.setIncomeTrackingEnabled(effIncome)
+            settingsPrefs.setSearchEnabled(effSearch)
+            settingsPrefs.setSubscriptionEnabled(effSub)
+            settingsPrefs.setMultiAccountEnabled(effMultiAcc)
+            settingsPrefs.setModern3DUiEnabled(effModern3D)
+            settingsPrefs.setDragDateReorderEnabled(effDragDate)
             settingsPrefs.setAutoBackupEnabled(autoBackupEnabled)
             settingsPrefs.setDarkMode(isDarkMode)
-            settingsPrefs.setThemePaletteEnabled(themePaletteEnabled)
+            settingsPrefs.setThemePaletteEnabled(effThemePalette)
             settingsPrefs.setCustomColorHex(customColorHex)
 
             _themeColor.value = color
             _appLanguage.value = language
             _betaTestingEnabled.value = betaTestingEnabled
             _googlePayListenerEnabled.value = googlePayListenerEnabled
-            _incomeTrackingEnabled.value = incomeTrackingEnabled
-            _searchEnabled.value = searchEnabled
-            _subscriptionEnabled.value = subscriptionEnabled
-            _multiAccountEnabled.value = multiAccountEnabled
-            _modern3DUiEnabled.value = modern3DUiEnabled
-            _dragDateReorderEnabled.value = dragDateReorderEnabled
+            _incomeTrackingEnabled.value = effIncome
+            _searchEnabled.value = effSearch
+            _subscriptionEnabled.value = effSub
+            _multiAccountEnabled.value = effMultiAcc
+            _modern3DUiEnabled.value = effModern3D
+            _dragDateReorderEnabled.value = effDragDate
             _autoBackupEnabled.value = autoBackupEnabled
             _isDarkMode.value = isDarkMode
-            _themePaletteEnabled.value = themePaletteEnabled
+            _themePaletteEnabled.value = effThemePalette
             _customColorHex.value = customColorHex
 
             repository.setBudget(

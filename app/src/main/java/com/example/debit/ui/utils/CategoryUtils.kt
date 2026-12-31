@@ -2,7 +2,7 @@ package com.example.debit.ui.utils
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.DirectionsSubway
+import androidx.compose.material.icons.filled.DirectionsBus
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalHospital
@@ -24,7 +24,7 @@ fun getCategoryIcon(category: String): ImageVector {
         category.contains("轉帳") -> Icons.Default.SwapHoriz
         category.contains("洗衣") || category.contains("烘衣") -> Icons.Default.LocalLaundryService
         category == "餐飲" || category.contains("餐") -> Icons.Default.Restaurant
-        category == "交通" -> Icons.Default.DirectionsSubway
+        category == "交通" -> Icons.Default.DirectionsBus
         category == "購物" -> Icons.Default.ShoppingBag
         category == "娛樂" -> Icons.Default.SportsEsports
         category == "居家" || category == "日常" || category == "居住" -> Icons.Default.Home

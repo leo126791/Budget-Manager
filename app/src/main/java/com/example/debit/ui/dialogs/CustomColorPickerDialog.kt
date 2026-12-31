@@ -1,23 +1,18 @@
 package com.example.debit.ui.dialogs
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -28,7 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrightnessMedium
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
@@ -57,22 +51,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.ColorUtils
 import com.example.debit.data.AppLanguage
-import com.example.debit.data.AppThemeColor
-import com.example.debit.data.primaryColorInt
-import com.example.debit.ui.theme.DebitDesign
-import com.example.debit.ui.theme.tabular
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CustomColorPickerDialog(
     language: AppLanguage,
@@ -81,15 +70,15 @@ fun CustomColorPickerDialog(
     onConfirmColor: (hex: String) -> Unit
 ) {
     val isZh = language == AppLanguage.ZH
-    val ext = DebitDesign.colors
 
+    // Convert initial color to HSV
     val initialColorInt = remember(initialColorHex) {
         try {
-            val clean = initialColorHex?.trim() ?: "#145338"
+            val clean = initialColorHex?.trim() ?: "#1B4A31"
             val formatted = if (clean.startsWith("#")) clean else "#$clean"
             android.graphics.Color.parseColor(formatted)
         } catch (_: Exception) {
-            android.graphics.Color.parseColor("#145338")
+            android.graphics.Color.parseColor("#1B4A31")
         }
     }
 
@@ -107,10 +96,6 @@ fun CustomColorPickerDialog(
         android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
     }
     val currentColor = Color(currentColorInt)
-    val isCurrentLight = remember(currentColorInt) {
-        ColorUtils.calculateLuminance(currentColorInt) > 0.45
-    }
-    val onCurrentColor = if (isCurrentLight) Color(0xFF0F1714) else Color.White
     val hexCode = remember(currentColorInt) {
         String.format("#%06X", 0xFFFFFF and currentColorInt)
     }
@@ -121,23 +106,18 @@ fun CustomColorPickerDialog(
         hexText = hexCode
     }
 
-    val curatedSwatches = remember {
-        AppThemeColor.entries.filter { it != AppThemeColor.CUSTOM }
-    }
-
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        containerColor = ext.cardSurface,
         shape = RoundedCornerShape(28.dp),
         title = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = currentColor.copy(alpha = 0.18f),
-                    modifier = Modifier.size(40.dp)
+                    color = currentColor.copy(alpha = 0.15f),
+                    modifier = Modifier.size(38.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -148,98 +128,25 @@ fun CustomColorPickerDialog(
                         )
                     }
                 }
-                Column {
-                    Text(
-                        text = if (isZh) "主題調色盤" else "Theme Color Palette",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = if (isZh) "精選金融色票或自訂全系統強調色" else "Curated Fintech swatches or custom HSV",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = if (isZh) "主題調色盤" else "Theme Color Palette",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
             }
         },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 460.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Curated Fintech Presets (ui-ux-pro-max)
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = if (isZh) "精選金融色票" else "Curated Fintech Palettes",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        curatedSwatches.forEach { preset ->
-                            val presetHex = String.format("#%06X", 0xFFFFFF and preset.primaryColorInt)
-                            val isSelected = hexCode.equals(presetHex, ignoreCase = true)
-                            Surface(
-                                shape = CircleShape,
-                                color = if (isSelected) preset.primaryColor.copy(alpha = 0.16f) else ext.cardElevated,
-                                border = BorderStroke(
-                                    width = if (isSelected) 1.5.dp else 1.dp,
-                                    color = if (isSelected) preset.primaryColor else ext.cardBorder
-                                ),
-                                modifier = Modifier.clickable {
-                                    val hsv = FloatArray(3)
-                                    android.graphics.Color.colorToHSV(preset.primaryColorInt, hsv)
-                                    hue = hsv[0]
-                                    saturation = hsv[1]
-                                    brightness = hsv[2].coerceIn(0.15f, 1.0f)
-                                }
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(14.dp)
-                                            .clip(CircleShape)
-                                            .background(preset.primaryColor),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isSelected) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(10.dp)
-                                            )
-                                        }
-                                    }
-                                    Text(
-                                        text = if (isZh) preset.displayNameZh else preset.displayNameEn,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Circular HSV Color Wheel
+                // 1. Circular HSV Color Wheel (色相環)
                 HsvColorWheel(
                     modifier = Modifier
-                        .fillMaxWidth(0.76f)
+                        .fillMaxWidth(0.85f)
                         .aspectRatio(1f),
                     hue = hue,
                     saturation = saturation,
@@ -251,7 +158,7 @@ fun CustomColorPickerDialog(
                     }
                 )
 
-                // Brightness Slider
+                // 2. Brightness Slider (明度調整)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -274,12 +181,15 @@ fun CustomColorPickerDialog(
                             Text(
                                 text = if (isZh) "色彩明暗度" else "Brightness",
                                 style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Text(
                             text = "${(brightness * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelSmall.tabular(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -297,11 +207,10 @@ fun CustomColorPickerDialog(
                     )
                 }
 
-                // Current Color Preview & Hex Display
+                // 3. Current Color Preview & Hex Display
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = ext.cardElevated,
-                    border = BorderStroke(1.dp, ext.cardBorder),
+                    color = currentColor.copy(alpha = 0.12f),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -313,25 +222,28 @@ fun CustomColorPickerDialog(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(42.dp)
                                 .clip(CircleShape)
                                 .background(currentColor)
-                                .border(2.dp, Color.White, CircleShape)
+                                .border(2.5.dp, Color.White, CircleShape)
                         )
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = if (isZh) "即時預覽色碼" else "Live Preview",
+                                text = if (isZh) "即時預覽效果" else "Live Preview",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
                                 text = hexCode,
-                                style = MaterialTheme.typography.titleMedium.tabular(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         }
 
+                        // HEX input field
                         OutlinedTextField(
                             value = hexText,
                             onValueChange = { input ->
@@ -351,8 +263,9 @@ fun CustomColorPickerDialog(
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
                             modifier = Modifier.width(110.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            textStyle = MaterialTheme.typography.bodySmall.tabular().copy(
+                            shape = RoundedCornerShape(10.dp),
+                            textStyle = MaterialTheme.typography.bodySmall.copy(
+                                fontFamily = FontFamily.Monospace,
                                 fontWeight = FontWeight.Bold
                             )
                         )
@@ -368,15 +281,15 @@ fun CustomColorPickerDialog(
             ) {
                 TextButton(
                     onClick = {
-                        val c = android.graphics.Color.parseColor("#145338")
+                        val c = android.graphics.Color.parseColor("#1B4A31")
                         val hsv = FloatArray(3)
                         android.graphics.Color.colorToHSV(c, hsv)
                         hue = hsv[0]
                         saturation = hsv[1]
                         brightness = hsv[2].coerceIn(0.15f, 1.0f)
-                        hexText = "#145338"
+                        hexText = "#1B4A31"
                     },
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.RestartAlt,
@@ -384,7 +297,7 @@ fun CustomColorPickerDialog(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(if (isZh) "重設翡翠綠" else "Default", fontSize = 13.sp)
+                    Text(if (isZh) "重設墨綠" else "Default", fontSize = 13.sp)
                 }
 
                 Row(
@@ -393,8 +306,7 @@ fun CustomColorPickerDialog(
                 ) {
                     OutlinedButton(
                         onClick = onDismissRequest,
-                        shape = CircleShape,
-                        border = BorderStroke(1.dp, ext.cardBorder),
+                        shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(if (isZh) "取消" else "Cancel", fontSize = 13.sp)
@@ -405,17 +317,14 @@ fun CustomColorPickerDialog(
                             onConfirmColor(hexCode)
                             onDismissRequest()
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = currentColor,
-                            contentColor = onCurrentColor
-                        ),
-                        shape = CircleShape,
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = currentColor),
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = if (isZh) "確認套用" else "Apply Color",
                             fontWeight = FontWeight.Bold,
-                            color = onCurrentColor,
+                            color = Color.White,
                             fontSize = 13.sp
                         )
                     }
@@ -454,7 +363,9 @@ private fun HsvColorWheel(
     Canvas(
         modifier = modifier
             .pointerInput(Unit) {
-                detectTapGestures { offset -> updateTouch(offset) }
+                detectTapGestures { offset ->
+                    updateTouch(offset)
+                }
             }
             .pointerInput(Unit) {
                 detectDragGestures { change, _ ->
@@ -469,6 +380,8 @@ private fun HsvColorWheel(
         wheelCenter = center
         wheelRadius = radius
 
+        // 1. Draw SweepGradient for full 360-degree Hue wheel matching reference palette
+        // Right: Red (0°), Down-Right: Magenta (300°), Down-Left: Blue (240°), Left: Cyan (180°), Up-Left: Green (120°), Up-Right: Yellow (60°), Right: Red (0°)
         val sweepBrush = Brush.sweepGradient(
             colors = listOf(
                 Color(0xFFFF0000),
@@ -481,15 +394,25 @@ private fun HsvColorWheel(
             ),
             center = center
         )
-        drawCircle(brush = sweepBrush, radius = radius, center = center)
+        drawCircle(
+            brush = sweepBrush,
+            radius = radius,
+            center = center
+        )
 
+        // 2. Draw RadialGradient for Saturation (Center is pure White, smoothly blending outwards to transparent white)
         val radialBrush = Brush.radialGradient(
             colors = listOf(Color.White, Color.White.copy(alpha = 0f)),
             center = center,
             radius = radius
         )
-        drawCircle(brush = radialBrush, radius = radius, center = center)
+        drawCircle(
+            brush = radialBrush,
+            radius = radius,
+            center = center
+        )
 
+        // 3. Brightness shadow overlay: provides instant live preview of brightness directly on the wheel
         if (brightness < 1.0f) {
             drawCircle(
                 color = Color.Black.copy(alpha = (1.0f - brightness).coerceIn(0f, 1f)),
@@ -498,6 +421,7 @@ private fun HsvColorWheel(
             )
         }
 
+        // 4. Subtle wheel outer border ring
         drawCircle(
             color = Color.Black.copy(alpha = 0.15f),
             radius = radius,
@@ -505,6 +429,7 @@ private fun HsvColorWheel(
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
         )
 
+        // 4. Selector thumb
         val currentAngle = (360f - hue) % 360f
         val currentRad = Math.toRadians(currentAngle.toDouble())
         val currentDist = saturation * radius
@@ -512,12 +437,23 @@ private fun HsvColorWheel(
         val thumbY = center.y + (currentDist * sin(currentRad)).toFloat()
         val thumbCenter = Offset(thumbX, thumbY)
 
+        // Shadow
         drawCircle(
             color = Color.Black.copy(alpha = 0.4f),
             radius = 15.dp.toPx(),
             center = Offset(thumbX, thumbY + 1.5.dp.toPx())
         )
-        drawCircle(color = Color.White, radius = 13.dp.toPx(), center = thumbCenter)
-        drawCircle(color = currentColor, radius = 9.5.dp.toPx(), center = thumbCenter)
+        // White ring
+        drawCircle(
+            color = Color.White,
+            radius = 13.dp.toPx(),
+            center = thumbCenter
+        )
+        // Inner selected color
+        drawCircle(
+            color = currentColor,
+            radius = 9.5.dp.toPx(),
+            center = thumbCenter
+        )
     }
 }

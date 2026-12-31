@@ -1,15 +1,13 @@
 package com.example.debit.ui.screens
 
 import android.Manifest
-import android.app.TimePickerDialog
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.provider.Settings
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.app.TimePickerDialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -18,7 +16,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,33 +34,40 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AccountBalance
-import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Science
+import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.EventRepeat
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Delete
+import com.example.debit.data.ReminderTime
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Warning
+import com.example.debit.ui.dialogs.CustomColorPickerDialog
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
-import androidx.compose.material.icons.filled.CreditCard
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Science
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -73,6 +77,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -80,33 +87,33 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import com.example.debit.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
-import com.example.debit.R
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
+import com.example.debit.service.PaymentNotificationListenerService
 import com.example.debit.data.AppLanguage
 import com.example.debit.data.AppThemeColor
-import com.example.debit.data.ReminderTime
+import com.example.debit.data.primaryColorInt
 import com.example.debit.data.SettingsPreferences
 import com.example.debit.receiver.DailyReminderReceiver
-import com.example.debit.service.PaymentNotificationListenerService
-import com.example.debit.ui.dialogs.CustomColorPickerDialog
-import com.example.debit.ui.theme.DebitDesign
-import com.example.debit.ui.theme.tabular
+import com.example.debit.ui.utils.AppStrings
 import com.example.debit.ui.utils.bouncyClickable
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -180,13 +187,13 @@ fun SettingsScreen(
     var googlePayListenerState by remember(currentGooglePayListenerEnabled) { mutableStateOf(currentGooglePayListenerEnabled) }
     var dailyReminderState by remember(currentDailyReminderEnabled) { mutableStateOf(currentDailyReminderEnabled) }
     var confirmDeleteState by remember(currentConfirmDeleteEnabled) { mutableStateOf(currentConfirmDeleteEnabled) }
-    var incomeTrackingState by remember(currentIncomeTrackingEnabled) { mutableStateOf(currentIncomeTrackingEnabled) }
-    var searchState by remember(currentSearchEnabled) { mutableStateOf(currentSearchEnabled) }
-    var subscriptionState by remember(currentSubscriptionEnabled) { mutableStateOf(currentSubscriptionEnabled) }
-    var multiAccountState by remember(currentMultiAccountEnabled) { mutableStateOf(currentMultiAccountEnabled) }
-    var modern3DUiState by remember(currentModern3DUiEnabled) { mutableStateOf(currentModern3DUiEnabled) }
-    var dragDateReorderState by remember(currentDragDateReorderEnabled) { mutableStateOf(currentDragDateReorderEnabled) }
-    var autoBackupState by remember(currentAutoBackupEnabled) { mutableStateOf(currentAutoBackupEnabled) }
+    var incomeTrackingState by remember { mutableStateOf(currentIncomeTrackingEnabled) }
+    var searchState by remember { mutableStateOf(currentSearchEnabled) }
+    var subscriptionState by remember { mutableStateOf(currentSubscriptionEnabled) }
+    var multiAccountState by remember { mutableStateOf(currentMultiAccountEnabled) }
+    var modern3DUiState by remember { mutableStateOf(currentModern3DUiEnabled) }
+    var dragDateReorderState by remember { mutableStateOf(currentDragDateReorderEnabled) }
+    var autoBackupState by remember { mutableStateOf(currentAutoBackupEnabled) }
     var isDarkModeState by remember(currentDarkMode) { mutableStateOf(currentDarkMode) }
     var themePaletteState by remember(currentThemePaletteEnabled) { mutableStateOf(currentThemePaletteEnabled) }
     var customColorHexState by remember(currentCustomColorHex) { mutableStateOf(currentCustomColorHex) }
@@ -260,11 +267,9 @@ fun SettingsScreen(
                 triggerAutoSave(budget = newInput)
             },
             selectedColor = selectedColor,
-            onSelectPresetTheme = { preset ->
-                selectedColor = preset
-                customColorHexState = null
-                themePaletteState = true
-                triggerAutoSave(color = preset, customColor = null, themePalette = true)
+            onColorSelect = { newColor ->
+                selectedColor = newColor
+                triggerAutoSave(color = newColor)
             },
             isDarkMode = isDarkModeState,
             onDarkModeChange = { newDark ->
@@ -279,7 +284,9 @@ fun SettingsScreen(
             betaTestingState = betaTestingState,
             onBetaTestingChange = { newBeta ->
                 betaTestingState = newBeta
-                triggerAutoSave(beta = newBeta)
+                triggerAutoSave(
+                    beta = newBeta
+                )
             },
             themePaletteState = themePaletteState,
             onThemePaletteChange = { newPalette ->
@@ -287,6 +294,10 @@ fun SettingsScreen(
                 triggerAutoSave(themePalette = newPalette)
             },
             customColorHexState = customColorHexState,
+            onCustomColorHexChange = { newHex ->
+                customColorHexState = newHex
+                triggerAutoSave(customColor = newHex)
+            },
             onApplyThemeColor = { newColor, newHex ->
                 selectedColor = newColor
                 customColorHexState = newHex
@@ -378,7 +389,6 @@ fun SettingsScreen(
     } else {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 TopAppBar(
                     title = {
@@ -396,14 +406,17 @@ fun SettingsScreen(
                                         imageVector = Icons.Default.Settings,
                                         contentDescription = "Settings",
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        modifier = Modifier.size(20.dp)
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
-                            Text(
-                                text = if (isZh) "設定 (Settings)" else "Settings",
-                                style = MaterialTheme.typography.titleMedium
-                            )
+                            Column {
+                                Text(
+                                    text = if (isZh) "設定 (Settings)" else "Settings",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
                     },
                     navigationIcon = {
@@ -419,12 +432,13 @@ fun SettingsScreen(
                             Text(
                                 text = if (isZh) "完成" else "Done",
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary
                             )
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.background
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
                 )
             }
@@ -434,78 +448,49 @@ fun SettingsScreen(
     }
 
     if (showNotificationDisclosureDialog) {
-        val ext = DebitDesign.colors
         AlertDialog(
             onDismissRequest = { showNotificationDisclosureDialog = false },
-            shape = RoundedCornerShape(28.dp),
-            containerColor = ext.cardSurface,
             title = {
                 Text(
                     text = if (isZh) "通知存取權限聲明" else "Notification Access Disclosure",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Text(
                     text = if (isZh) {
-                        "為提供「Google Pay / LINE Pay 消費自動記帳」功能，Budget Manager 需要申請系統「通知存取權限」：\n\n" +
-                            "• 讀取範圍：僅辨識 Google Pay / Wallet 與 LINE Pay 付款扣款通知中的金額與店家名稱，並自動略過電子郵件與一般聊天訊息。\n" +
-                            "• 隱私承諾：所有通知解析均 100% 於您的手機本機端離線完成，絕不上傳、儲存或分享至任何外部伺服器或第三方。"
+                        "為了提供「Google Pay / LINE Pay 自動記帳」功能，Budget Manager 需要使用「通知存取」權限。\n\n" +
+                            "• 僅於本機離線辨識 Google Pay / Wallet 與 LINE Pay 支付扣款通知中的消費金額與店家名稱。\n" +
+                            "• 自動排除一般聊天訊息與電子郵件。\n" +
+                            "• 所有通知內容均 100% 於手機本機端處理，絕不上傳、儲存或分享至任何外部伺服器。"
                     } else {
-                        "To enable automatic expense logging for Google Pay / Wallet and LINE Pay, Budget Manager requests Notification Access:\n\n" +
-                            "• Data Accessed: Reads incoming payment notification amounts and merchant names while ignoring emails and personal messages.\n" +
-                            "• Privacy Guarantee: All parsing happens 100% locally on your device. No notification content is ever uploaded, stored externally, or shared with third parties."
+                        "To provide Google Pay / LINE Pay Auto-Capture, Budget Manager requires Notification Access permission.\n\n" +
+                            "• Only payment amount and merchant name from Google Pay / Wallet and LINE Pay notifications are parsed offline on your device.\n" +
+                            "• Personal chat messages and emails are ignored.\n" +
+                            "• Notification data is processed 100% locally and never uploaded or shared."
                     },
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
             confirmButton = {
-                Button(
+                TextButton(
                     onClick = {
                         showNotificationDisclosureDialog = false
                         googlePayListenerState = true
                         triggerAutoSave(gPay = true)
                         context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                    },
-                    shape = CircleShape
+                    }
                 ) {
-                    Text(if (isZh) "同意並前往設定" else "Agree & Open Settings")
+                    Text(if (isZh) "同意並前往設定" else "Agree & Open Settings", fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = {
-                        showNotificationDisclosureDialog = false
-                        googlePayListenerState = false
-                        triggerAutoSave(gPay = false)
-                    }
-                ) {
+                TextButton(onClick = { showNotificationDisclosureDialog = false }) {
                     Text(if (isZh) "暫不開啟" else "Not Now")
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun SettingsIconSquircle(
-    icon: ImageVector,
-    tint: Color,
-    container: Color
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = container,
-        modifier = Modifier.size(40.dp)
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = tint,
-                modifier = Modifier.size(20.dp)
-            )
-        }
     }
 }
 
@@ -516,7 +501,7 @@ private fun SettingsBodyList(
     budgetInput: String,
     onBudgetInputChange: (String) -> Unit,
     selectedColor: AppThemeColor,
-    onSelectPresetTheme: (AppThemeColor) -> Unit,
+    onColorSelect: (AppThemeColor) -> Unit,
     isDarkMode: Boolean = false,
     onDarkModeChange: (Boolean) -> Unit = {},
     selectedLanguage: AppLanguage,
@@ -526,6 +511,7 @@ private fun SettingsBodyList(
     themePaletteState: Boolean = false,
     onThemePaletteChange: (Boolean) -> Unit = {},
     customColorHexState: String? = null,
+    onCustomColorHexChange: (String) -> Unit = {},
     onApplyThemeColor: (AppThemeColor, String?) -> Unit = { _, _ -> },
     googlePayListenerState: Boolean,
     onGooglePayListenerChange: (Boolean) -> Unit,
@@ -555,8 +541,6 @@ private fun SettingsBodyList(
     onReplayOnboarding: () -> Unit
 ) {
     val isZh = selectedLanguage == AppLanguage.ZH
-    val ext = DebitDesign.colors
-    val primary = MaterialTheme.colorScheme.primary
     var showBudgetDialog by remember { mutableStateOf(false) }
     var tempBudgetInput by remember { mutableStateOf(budgetInput) }
     var showCustomColorDialog by remember { mutableStateOf(false) }
@@ -564,7 +548,7 @@ private fun SettingsBodyList(
     if (showCustomColorDialog) {
         CustomColorPickerDialog(
             language = selectedLanguage,
-            initialColorHex = if (themePaletteState && !customColorHexState.isNullOrBlank()) customColorHexState else "#145338",
+            initialColorHex = if (themePaletteState) customColorHexState else "#1B4A31",
             onDismissRequest = { showCustomColorDialog = false },
             onConfirmColor = { hex ->
                 onApplyThemeColor(AppThemeColor.CUSTOM, hex)
@@ -573,37 +557,32 @@ private fun SettingsBodyList(
         )
     }
 
+    // Dialog for Target Budget
     if (showBudgetDialog) {
-        AlertDialog(
+        androidx.compose.material3.AlertDialog(
             onDismissRequest = { showBudgetDialog = false },
-            shape = RoundedCornerShape(28.dp),
-            containerColor = ext.cardSurface,
             title = {
                 Text(
                     text = if (isZh) "設定本月目標小金庫" else "Set Target Budget",
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 OutlinedTextField(
                     value = tempBudgetInput,
-                    onValueChange = { tempBudgetInput = it.filter { ch -> ch.isDigit() || ch == '.' } },
-                    textStyle = MaterialTheme.typography.titleMedium.tabular(),
+                    onValueChange = { tempBudgetInput = it },
                     label = { Text(if (isZh) "預算金額 ($)" else "Budget Amount ($)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             },
             confirmButton = {
-                Button(
-                    onClick = {
-                        onBudgetInputChange(tempBudgetInput)
-                        showBudgetDialog = false
-                    },
-                    shape = CircleShape
-                ) {
+                TextButton(onClick = {
+                    onBudgetInputChange(tempBudgetInput)
+                    showBudgetDialog = false
+                }) {
                     Text(if (isZh) "儲存" else "Save", fontWeight = FontWeight.Bold)
                 }
             },
@@ -620,24 +599,22 @@ private fun SettingsBodyList(
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // ==========================================
         // Group 1: 預算與金庫設定 (Budget & Vault)
-        // ==========================================
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = if (isZh) "預算與金庫設定" else "Budget & Vault Settings",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
-                border = BorderStroke(1.dp, ext.cardBorder)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Item 1: 本月目標小金庫
@@ -648,7 +625,7 @@ private fun SettingsBodyList(
                                 tempBudgetInput = budgetInput
                                 showBudgetDialog = true
                             }
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -659,57 +636,60 @@ private fun SettingsBodyList(
                         ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(40.dp)
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                modifier = Modifier.size(38.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         painter = painterResource(id = R.drawable.ic_piggy_bank),
                                         contentDescription = null,
-                                        tint = primary,
+                                        tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }
-                            Text(
-                                text = if (isZh) "本月目標小金庫" else "Target Budget Vault",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Column {
+                                Text(
+                                    text = if (isZh) "本月目標小金庫" else "Target Budget Vault",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             val displayAmount = budgetInput.toDoubleOrNull() ?: 0.0
                             Surface(
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.primaryContainer
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                             ) {
                                 Text(
                                     text = "$${String.format(Locale.getDefault(), "%,.0f", displayAmount)} TWD",
-                                    style = MaterialTheme.typography.labelSmall.tabular(),
+                                    style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = primary,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = MaterialTheme.colorScheme.outlineVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 2: 動態生活費預算池
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -718,34 +698,46 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.AutoAwesome,
-                                tint = ext.income,
-                                container = ext.incomeContainer
-                            )
-                            Text(
-                                text = if (isZh) "動態生活費預算池" else "Dynamic Budget Pool",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF13302C) else Color(0xFFCCFBF1),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF2DD4BF) else Color(0xFF0F766E),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "動態生活費預算池" else "Dynamic Budget Pool",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Switch(
                             checked = true,
-                            onCheckedChange = { },
+                            onCheckedChange = { /* Always enabled as core feature */ },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 3: Google Pay 自動記帳
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -754,15 +746,27 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.AccountBalanceWallet,
-                                tint = ext.transfer,
-                                container = ext.transferContainer
-                            )
-                            Text(
-                                text = if (isZh) "Google Pay 自動記帳" else "Google Pay Auto Capture",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF1E2E42) else Color(0xFFDBEAFE),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.AccountBalanceWallet,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "Google Pay 自動記帳" else "Google Pay Auto Capture",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Switch(
@@ -770,18 +774,18 @@ private fun SettingsBodyList(
                             onCheckedChange = onGooglePayListenerChange,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 4: 定時記帳提醒
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -790,15 +794,27 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.Notifications,
-                                tint = ext.warning,
-                                container = ext.warningContainer
-                            )
-                            Text(
-                                text = if (isZh) "定時記帳提醒" else "Daily Reminder",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF332A15) else Color(0xFFFEF3C7),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Notifications,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFFFBBF24) else Color(0xFFD97706),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "定時記帳提醒" else "Daily Reminder",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Switch(
@@ -806,7 +822,7 @@ private fun SettingsBodyList(
                             onCheckedChange = onDailyReminderMasterChange,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -819,7 +835,7 @@ private fun SettingsBodyList(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                                .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             if (reminderTimes.isEmpty()) {
@@ -830,49 +846,45 @@ private fun SettingsBodyList(
                                     modifier = Modifier.padding(vertical = 4.dp)
                                 )
                             } else {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     reminderTimes.forEach { reminder ->
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = ext.cardElevated,
-                                            border = BorderStroke(1.dp, ext.cardBorder)
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(if (isDarkMode) Color(0xFF1E2421) else Color(0xFFF3F4F6))
+                                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
                                         ) {
+                                            Text(
+                                                text = "%02d:%02d".format(reminder.hour, reminder.minute),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
                                             Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.CenterVertically
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
-                                                Text(
-                                                    text = "%02d:%02d".format(reminder.hour, reminder.minute),
-                                                    style = MaterialTheme.typography.titleMedium.tabular(),
-                                                    color = MaterialTheme.colorScheme.onSurface
-                                                )
-                                                Row(
-                                                    verticalAlignment = Alignment.CenterVertically,
-                                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
-                                                    Switch(
-                                                        checked = reminder.enabled,
-                                                        onCheckedChange = { onToggleReminderTime(reminder, it) },
-                                                        colors = SwitchDefaults.colors(
-                                                            checkedThumbColor = Color.White,
-                                                            checkedTrackColor = primary
-                                                        )
+                                                Switch(
+                                                    checked = reminder.enabled,
+                                                    onCheckedChange = { onToggleReminderTime(reminder, it) },
+                                                    colors = SwitchDefaults.colors(
+                                                        checkedThumbColor = Color.White,
+                                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                                     )
-                                                    IconButton(
-                                                        onClick = { onDeleteReminderTime(reminder) },
-                                                        modifier = Modifier.size(42.dp)
-                                                    ) {
-                                                        Icon(
-                                                            imageVector = Icons.Default.Delete,
-                                                            contentDescription = if (isZh) "刪除" else "Delete",
-                                                            tint = MaterialTheme.colorScheme.error,
-                                                            modifier = Modifier.size(18.dp)
-                                                        )
-                                                    }
+                                                )
+                                                IconButton(
+                                                    onClick = { onDeleteReminderTime(reminder) },
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Delete,
+                                                        contentDescription = if (isZh) "刪除" else "Delete",
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
                                                 }
                                             }
                                         }
@@ -883,7 +895,7 @@ private fun SettingsBodyList(
                             val currentCtx = LocalContext.current
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 OutlinedButton(
                                     onClick = {
@@ -897,11 +909,14 @@ private fun SettingsBodyList(
                                             true
                                         ).show()
                                     },
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.dp, ext.cardBorder),
-                                    modifier = Modifier.weight(1f).height(44.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = if (isZh) "新增提醒時間" else "Add Time",
@@ -912,11 +927,14 @@ private fun SettingsBodyList(
 
                                 OutlinedButton(
                                     onClick = onTestNotification,
-                                    shape = CircleShape,
-                                    border = BorderStroke(1.dp, ext.cardBorder),
-                                    modifier = Modifier.weight(1f).height(44.dp)
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(imageVector = Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(
+                                        imageVector = Icons.Default.Notifications,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = if (isZh) "測試通知" else "Test",
@@ -927,69 +945,31 @@ private fun SettingsBodyList(
                             }
                         }
                     }
-
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
-
-                    // Item 5: 刪除前確認 (防誤觸)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.Delete,
-                                tint = ext.expense,
-                                container = ext.expenseContainer
-                            )
-                            Text(
-                                text = if (isZh) "刪除前確認 (防誤觸)" else "Confirm Before Delete",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-
-                        Switch(
-                            checked = confirmDeleteState,
-                            onCheckedChange = onConfirmDeleteChange,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
-                            )
-                        )
-                    }
                 }
             }
         }
 
-        // ==========================================
         // Group 2: 個人化外觀與語言 (Appearance & Themes)
-        // ==========================================
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = if (isZh) "個人化外觀與語言" else "Appearance & Language",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
-                border = BorderStroke(1.dp, ext.cardBorder)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // Item 1: 深色外觀模式
+                    // Item 1: 深色外觀模式 (暗色模式開關)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -998,20 +978,25 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.DarkMode,
-                                tint = primary,
-                                container = MaterialTheme.colorScheme.primaryContainer
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF282B29) else Color(0xFFF3F4F6),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.DarkMode,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF6EE7B7) else Color(0xFF4B5563),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             Column {
                                 Text(
                                     text = if (isZh) "色彩外觀 (亮色 / 暗色)" else "Appearance (Light / Dark)",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Text(
-                                    text = if (isDarkMode) (if (isZh) "目前：曜石深色" else "Obsidian Dark") else (if (isZh) "目前：溫潤亮色" else "Warm Light"),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
                                 )
                             }
                         }
@@ -1021,107 +1006,89 @@ private fun SettingsBodyList(
                             onCheckedChange = { onDarkModeChange(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                    // Item 2: 主題調色盤 (1-Tap Curated Fintech Swatches + Custom Color Wheel)
-                    Column(
+                    // Item 2: 主題調色盤 (色輪選色)
+                    val currentAccentColor = MaterialTheme.colorScheme.primary
+
+                    Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .clickable { showCustomColorDialog = true }
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { showCustomColorDialog = true },
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = currentAccentColor.copy(alpha = 0.15f),
+                                modifier = Modifier.size(38.dp)
                             ) {
-                                SettingsIconSquircle(
-                                    icon = Icons.Default.Palette,
-                                    tint = primary,
-                                    container = MaterialTheme.colorScheme.primaryContainer
-                                )
-                                Column {
-                                    Text(
-                                        text = if (isZh) "主題調色盤" else "Theme Color Palette",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        text = if (isZh) "點選預設理財色票，或開啟自訂色輪" else "Tap a preset swatch or open color wheel",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Palette,
+                                        contentDescription = null,
+                                        tint = currentAccentColor,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
-
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(22.dp)
-                                        .clip(CircleShape)
-                                        .background(primary)
-                                        .border(1.5.dp, ext.cardBorder, CircleShape)
+                                Text(
+                                    text = if (isZh) "主題調色盤" else "Theme Color Palette",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                Icon(
-                                    imageVector = Icons.Default.ChevronRight,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        // Inline 1-Tap Fintech Preset Swatches
-                        val curatedPresets = remember {
-                            AppThemeColor.entries.filter { it != AppThemeColor.CUSTOM }
-                        }
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            curatedPresets.forEach { preset ->
-                                val isPresetActive = customColorHexState.isNullOrBlank() && selectedColor == preset
-                                Box(
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .clip(CircleShape)
-                                        .background(preset.primaryColor)
-                                        .border(
-                                            width = if (isPresetActive) 2.5.dp else 1.dp,
-                                            color = if (isPresetActive) MaterialTheme.colorScheme.onSurface else ext.cardBorder,
-                                            shape = CircleShape
-                                        )
-                                        .bouncyClickable { onSelectPresetTheme(preset) },
-                                    contentAlignment = Alignment.Center
+                                Surface(
+                                    shape = RoundedCornerShape(4.dp),
+                                    color = if (isDarkMode) Color(0xFF142B20) else Color(0xFFD1FAE5)
                                 ) {
-                                    if (isPresetActive) {
-                                        Icon(
-                                            imageVector = Icons.Default.Check,
-                                            contentDescription = preset.name,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
+                                    Text(
+                                        text = "BETA",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isDarkMode) Color(0xFF86EFAC) else Color(0xFF047857),
+                                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                    )
                                 }
                             }
                         }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(currentAccentColor)
+                                    .border(1.5.dp, Color.White, CircleShape)
+                            )
+                            Icon(
+                                imageVector = Icons.Default.ChevronRight,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.outlineVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 3: 系統語言
                     Row(
@@ -1131,7 +1098,7 @@ private fun SettingsBodyList(
                                 val nextLang = if (selectedLanguage == AppLanguage.ZH) AppLanguage.EN else AppLanguage.ZH
                                 onLanguageSelect(nextLang)
                             }
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1140,38 +1107,42 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.Language,
-                                tint = ext.transfer,
-                                container = ext.transferContainer
-                            )
-                            Text(
-                                text = if (isZh) "系統語言" else "Language",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF1E3A5F) else Color(0xFFDBEAFE),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Language,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2563EB),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "系統語言" else "Language",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Surface(
-                                shape = CircleShape,
-                                color = ext.cardElevated,
-                                border = BorderStroke(1.dp, ext.cardBorder)
-                            ) {
-                                Text(
-                                    text = if (selectedLanguage == AppLanguage.ZH) "繁體中文 (台灣)" else "English",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                )
-                            }
+                            Text(
+                                text = if (selectedLanguage == AppLanguage.ZH) "繁體中文 (台灣)" else "English",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                             Icon(
                                 imageVector = Icons.Default.ChevronRight,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = MaterialTheme.colorScheme.outlineVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -1180,10 +1151,8 @@ private fun SettingsBodyList(
             }
         }
 
-        // ==========================================
         // Group 3: BETA 實驗性功能 (Beta Lab)
-        // ==========================================
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1193,18 +1162,20 @@ private fun SettingsBodyList(
             ) {
                 Text(
                     text = if (isZh) "BETA 實驗性功能" else "BETA Features",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Surface(
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primaryContainer
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                 ) {
                     Text(
                         text = if (isZh) "實驗性實驗室" else "Experimental Lab",
                         style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        color = primary,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
@@ -1212,16 +1183,16 @@ private fun SettingsBodyList(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
-                border = BorderStroke(1.dp, ext.cardBorder)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Master Switch: 加入 Beta 實驗性測試
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .background(if (isDarkMode) Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = 0.05f))
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1230,31 +1201,43 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.Science,
-                                tint = primary,
-                                container = MaterialTheme.colorScheme.primaryContainer
-                            )
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                                modifier = Modifier.size(38.dp)
                             ) {
-                                Text(
-                                    text = if (isZh) "加入 Beta 實驗性測試" else "Join Beta Testing",
-                                    style = MaterialTheme.typography.titleSmall
-                                )
-                                Surface(
-                                    shape = RoundedCornerShape(6.dp),
-                                    color = primary
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Science,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = "BETA",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontSize = 9.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        text = if (isZh) "加入 Beta 實驗性測試" else "Join Beta Testing",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
                                     )
+                                    Surface(
+                                        shape = RoundedCornerShape(4.dp),
+                                        color = MaterialTheme.colorScheme.primary
+                                    ) {
+                                        Text(
+                                            text = "BETA",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontSize = 9.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1264,7 +1247,7 @@ private fun SettingsBodyList(
                             onCheckedChange = onBetaTestingChange,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
@@ -1275,13 +1258,13 @@ private fun SettingsBodyList(
                         exit = shrinkVertically() + fadeOut()
                     ) {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                             // Feature 1: 收入記帳與收支概覽
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1290,15 +1273,27 @@ private fun SettingsBodyList(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    SettingsIconSquircle(
-                                        icon = Icons.Default.AccountBalance,
-                                        tint = ext.income,
-                                        container = ext.incomeContainer
-                                    )
-                                    Text(
-                                        text = if (isZh) "收入記帳與收支概覽" else "Income & Balance Overview",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isDarkMode) Color(0xFF132B20) else Color(0xFFECFDF5),
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.AccountBalance,
+                                                contentDescription = null,
+                                                tint = if (isDarkMode) Color(0xFF34D399) else Color(0xFF059669),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    Column {
+                                        Text(
+                                            text = if (isZh) "收入記帳與收支概覽" else "Income & Balance Overview",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
 
                                 Switch(
@@ -1306,18 +1301,18 @@ private fun SettingsBodyList(
                                     onCheckedChange = onIncomeTrackingChange,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = primary
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
 
-                            HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                             // Feature 2: 關鍵字搜尋
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1326,15 +1321,27 @@ private fun SettingsBodyList(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    SettingsIconSquircle(
-                                        icon = Icons.Default.Search,
-                                        tint = ext.transfer,
-                                        container = ext.transferContainer
-                                    )
-                                    Text(
-                                        text = if (isZh) "關鍵字搜尋" else "Keyword Search",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isDarkMode) Color(0xFF1E2E42) else Color(0xFFDBEAFE),
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.Search,
+                                                contentDescription = null,
+                                                tint = if (isDarkMode) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    Column {
+                                        Text(
+                                            text = if (isZh) "關鍵字搜尋" else "Keyword Search",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
 
                                 Switch(
@@ -1342,18 +1349,18 @@ private fun SettingsBodyList(
                                     onCheckedChange = onSearchChange,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = primary
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
 
-                            HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                             // Feature 3: 支付方式分類
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1362,15 +1369,27 @@ private fun SettingsBodyList(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    SettingsIconSquircle(
-                                        icon = Icons.Default.CreditCard,
-                                        tint = primary,
-                                        container = MaterialTheme.colorScheme.primaryContainer
-                                    )
-                                    Text(
-                                        text = if (isZh) "支付方式分類" else "Payment Methods",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isDarkMode) Color(0xFF13302C) else Color(0xFFCCFBF1),
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.CreditCard,
+                                                contentDescription = null,
+                                                tint = if (isDarkMode) Color(0xFF2DD4BF) else Color(0xFF0F766E),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    Column {
+                                        Text(
+                                            text = if (isZh) "支付方式分類" else "Payment Methods",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
 
                                 Switch(
@@ -1378,18 +1397,18 @@ private fun SettingsBodyList(
                                     onCheckedChange = onMultiAccountChange,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = primary
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
 
-                            HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                            // Feature 4: 長按移動紀錄
+                            // Feature 4: 長按移動紀錄 (不建議開啟)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp),
+                                    .padding(14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -1398,15 +1417,27 @@ private fun SettingsBodyList(
                                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    SettingsIconSquircle(
-                                        icon = Icons.Default.TouchApp,
-                                        tint = ext.warning,
-                                        container = ext.warningContainer
-                                    )
-                                    Text(
-                                        text = if (isZh) "長按移動紀錄 (不建議開啟)" else "Long Press to Move (Beta)",
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (isDarkMode) Color(0xFF291A38) else Color(0xFFF3E8FF),
+                                        modifier = Modifier.size(38.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                imageVector = Icons.Default.TouchApp,
+                                                contentDescription = null,
+                                                tint = if (isDarkMode) Color(0xFFC084FC) else Color(0xFF9333EA),
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+                                    Column {
+                                        Text(
+                                            text = if (isZh) "長按移動紀錄 (不建議開啟)" else "Long Press to Move (Beta)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
                                 }
 
                                 Switch(
@@ -1414,18 +1445,18 @@ private fun SettingsBodyList(
                                     onCheckedChange = onDragDateReorderChange,
                                     colors = SwitchDefaults.colors(
                                         checkedThumbColor = Color.White,
-                                        checkedTrackColor = primary
+                                        checkedTrackColor = MaterialTheme.colorScheme.primary
                                     )
                                 )
                             }
 
-                            HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
-                            // Feature 5: 自訂色輪開關
+                            // Feature 5: 主題調色盤 (風格配色)
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(16.dp)
+                                    .padding(14.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1437,14 +1468,24 @@ private fun SettingsBodyList(
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        SettingsIconSquircle(
-                                            icon = Icons.Default.Palette,
-                                            tint = primary,
-                                            container = MaterialTheme.colorScheme.primaryContainer
-                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (isDarkMode) Color(0xFF1E293B) else Color(0xFFEFF6FF),
+                                            modifier = Modifier.size(38.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = Icons.Default.Palette,
+                                                    contentDescription = null,
+                                                    tint = if (isDarkMode) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        }
                                         Text(
-                                            text = if (isZh) "進階自訂色輪" else "Custom HSV Color Wheel",
-                                            style = MaterialTheme.typography.titleSmall
+                                            text = if (isZh) "主題調色盤" else "Theme Color Palette",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold
                                         )
                                     }
 
@@ -1453,7 +1494,7 @@ private fun SettingsBodyList(
                                         onCheckedChange = onThemePaletteChange,
                                         colors = SwitchDefaults.colors(
                                             checkedThumbColor = Color.White,
-                                            checkedTrackColor = primary
+                                            checkedTrackColor = MaterialTheme.colorScheme.primary
                                         )
                                     )
                                 }
@@ -1464,9 +1505,8 @@ private fun SettingsBodyList(
                                     exit = shrinkVertically() + fadeOut()
                                 ) {
                                     Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = ext.cardElevated,
-                                        border = BorderStroke(1.dp, ext.cardBorder),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(top = 10.dp)
@@ -1485,8 +1525,8 @@ private fun SettingsBodyList(
                                                     modifier = Modifier
                                                         .size(18.dp)
                                                         .clip(CircleShape)
-                                                        .background(primary)
-                                                        .border(1.5.dp, ext.cardBorder, CircleShape)
+                                                        .background(MaterialTheme.colorScheme.primary)
+                                                        .border(1.5.dp, Color.White, CircleShape)
                                                 )
                                                 Text(
                                                     text = if (isZh) "開啟色輪調色盤" else "Open Color Wheel",
@@ -1497,7 +1537,7 @@ private fun SettingsBodyList(
                                             Icon(
                                                 imageVector = Icons.Default.ChevronRight,
                                                 contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = MaterialTheme.colorScheme.outlineVariant,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                         }
@@ -1510,29 +1550,27 @@ private fun SettingsBodyList(
             }
         }
 
-        // ==========================================
         // Group 4: 雲端同步與資料管理 (Sync & Data)
-        // ==========================================
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = if (isZh) "雲端同步與資料管理" else "Cloud Sync & Data Management",
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = ext.cardSurface),
-                border = BorderStroke(1.dp, ext.cardBorder)
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest)
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     // Item 1: 自動雲端備份
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1541,26 +1579,26 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.Sync,
-                                tint = ext.income,
-                                container = ext.incomeContainer
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF132B20) else Color(0xFFECFDF5),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Sync,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF34D399) else Color(0xFF1B4A31),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
                             Column {
                                 Text(
                                     text = if (isZh) "自動雲端備份" else "Auto Cloud Backup",
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
                                 )
-                                if (lastAutoBackupTime > 0L) {
-                                    val timeStr = remember(lastAutoBackupTime) {
-                                        SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(lastAutoBackupTime))
-                                    }
-                                    Text(
-                                        text = if (isZh) "最近備份：$timeStr" else "Last backup: $timeStr",
-                                        style = MaterialTheme.typography.labelSmall.tabular(),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
                             }
                         }
 
@@ -1569,50 +1607,63 @@ private fun SettingsBodyList(
                             onCheckedChange = onAutoBackupChange,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
-                                checkedTrackColor = primary
+                                checkedTrackColor = MaterialTheme.colorScheme.primary
                             )
                         )
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 2: Google Drive 備份與還原
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.CloudUpload,
-                                tint = ext.transfer,
-                                container = ext.transferContainer
-                            )
-                            Text(
-                                text = if (isZh) "Google Drive 備份與還原" else "Google Drive Sync",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF1E3A5F) else Color(0xFFDBEAFE),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.CloudUpload,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF60A5FA) else Color(0xFF2563EB),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "Google Drive 備份與還原" else "Google Drive Sync",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(
                                 onClick = onBackupToGoogleDrive,
-                                modifier = Modifier.weight(1f).height(44.dp),
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, ext.cardBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.cardElevated)
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (isDarkMode) Color(0xFF242926) else Color(0xFFF3F4F6)
+                                )
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CloudUpload,
                                     contentDescription = null,
-                                    tint = ext.income,
+                                    tint = if (isDarkMode) Color(0xFF34D399) else Color(0xFF1B4A31),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1620,21 +1671,22 @@ private fun SettingsBodyList(
                                     text = if (isZh) "備份至 Drive" else "Backup to Drive",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (isDarkMode) Color(0xFFE2E8F0) else Color(0xFF1F2937)
                                 )
                             }
 
                             OutlinedButton(
                                 onClick = onRestoreFromGoogleDrive,
-                                modifier = Modifier.weight(1f).height(44.dp),
-                                shape = CircleShape,
-                                border = BorderStroke(1.dp, ext.cardBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = ext.cardElevated)
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (isDarkMode) Color(0xFF242926) else Color(0xFFF3F4F6)
+                                )
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CloudDownload,
                                     contentDescription = null,
-                                    tint = ext.transfer,
+                                    tint = if (isDarkMode) Color(0xFF60A5FA) else Color(0xFF2563EB),
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -1642,19 +1694,19 @@ private fun SettingsBodyList(
                                     text = if (isZh) "還原雲端備份" else "Restore Cloud",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = if (isDarkMode) Color(0xFFE2E8F0) else Color(0xFF1F2937)
                                 )
                             }
                         }
                     }
 
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
 
                     // Item 3: 匯出 CSV 財務報表
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(16.dp),
+                            .padding(14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1663,65 +1715,42 @@ private fun SettingsBodyList(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.FileDownload,
-                                tint = ext.transfer,
-                                container = ext.transferContainer
-                            )
-                            Text(
-                                text = if (isZh) "匯出 CSV 財務報表" else "Export CSV Report",
-                                style = MaterialTheme.typography.titleSmall
-                            )
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = if (isDarkMode) Color(0xFF173347) else Color(0xFFE0F2FE),
+                                modifier = Modifier.size(38.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.FileDownload,
+                                        contentDescription = null,
+                                        tint = if (isDarkMode) Color(0xFF38BDF8) else Color(0xFF0284C7),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                            Column {
+                                Text(
+                                    text = if (isZh) "匯出 CSV 財務報表" else "Export CSV Report",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Surface(
-                            shape = CircleShape,
-                            color = primary,
-                            modifier = Modifier.bouncyClickable { onExportReport() }
+                            shape = RoundedCornerShape(8.dp),
+                            color = Color(0xFF191C1D),
+                            modifier = Modifier.clickable { onExportReport() }
                         ) {
                             Text(
                                 text = if (isZh) "匯出" else "Export",
-                                style = MaterialTheme.typography.labelMedium,
+                                style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp)
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                             )
                         }
-                    }
-
-                    HorizontalDivider(color = ext.cardBorder, modifier = Modifier.padding(start = 68.dp))
-
-                    // Item 4: 重新播放新手導覽
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onReplayOnboarding() }
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            SettingsIconSquircle(
-                                icon = Icons.Default.RestartAlt,
-                                tint = primary,
-                                container = MaterialTheme.colorScheme.primaryContainer
-                            )
-                            Text(
-                                text = if (isZh) "重新觀看功能導覽" else "Replay Welcome Tour",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-
-                        Icon(
-                            imageVector = Icons.Default.ChevronRight,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
                     }
                 }
             }
@@ -1731,24 +1760,26 @@ private fun SettingsBodyList(
         val footerContext = LocalContext.current
         val appVersionName = remember(footerContext) {
             runCatching {
-                footerContext.packageManager.getPackageInfo(footerContext.packageName, 0).versionName ?: "1.2.3"
-            }.getOrDefault("1.2.3")
+                footerContext.packageManager.getPackageInfo(footerContext.packageName, 0).versionName ?: "1.2.2"
+            }.getOrDefault("1.2.2")
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 28.dp),
+                .padding(top = 8.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
                 text = "Budget Manager v$appVersionName",
-                style = MaterialTheme.typography.titleSmall.tabular(),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = if (isZh) "版本 $appVersionName・記帳與預算管家" else "Version $appVersionName • Budget Manager",
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.outline
             )
         }

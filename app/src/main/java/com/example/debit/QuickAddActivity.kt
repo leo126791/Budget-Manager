@@ -27,10 +27,11 @@ class QuickAddActivity : ComponentActivity() {
 
         val database = AppDatabase.getDatabase(applicationContext)
         val repository = DebitRepository(
-            database.transactionDao(),
-            database.budgetDao(),
-            database.subscriptionDao(),
-            database.savingsGoalDao()
+            transactionDao = database.transactionDao(),
+            budgetDao = database.budgetDao(),
+            subscriptionDao = database.subscriptionDao(),
+            savingsGoalDao = database.savingsGoalDao(),
+            database = database
         )
         val settingsPrefs = SettingsPreferences(applicationContext)
         val isDark = settingsPrefs.isDarkMode()
@@ -55,20 +56,14 @@ class QuickAddActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background.copy(alpha = 0f)
                 ) {
                     AddTransactionDialog(
-                        availableAccounts = settingsPrefs.getAvailableAccountNames(com.example.debit.ui.dialogs.defaultAccounts),
                         language = lang,
-                        isDarkMode = isDark,
-                        isIncomeTrackingEnabled = settingsPrefs.isIncomeTrackingEnabled(),
-                        isMultiAccountEnabled = settingsPrefs.isMultiAccountEnabled(),
+                        isIncomeTrackingEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isIncomeTrackingEnabled(),
+                        isMultiAccountEnabled = settingsPrefs.isBetaTestingEnabled() && settingsPrefs.isMultiAccountEnabled(),
                         onGetCustomSubCategories = { cat -> settingsPrefs.getCustomSubCategories(cat) },
                         onAddCustomSubCategory = { cat, sub -> settingsPrefs.addCustomSubCategory(cat, sub) },
-                        onGetCustomCategories = { isInc -> settingsPrefs.getCustomCategories(isInc) },
-                        onAddCustomCategory = { isInc, name -> settingsPrefs.addCustomCategory(isInc, name) },
-                        onRemoveCustomCategory = { isInc, name -> settingsPrefs.removeCustomCategory(isInc, name) },
                         onDismissRequest = { finish() },
-                        onConfirmSplitBill = { amount, category, note, date, locationName, deductFromPool, accountName, type, receivableAmount, reimbursedAmount, splitCounterparty ->
+                        onConfirm = { amount, category, note, date, locationName, deductFromPool, accountName, type ->
                             lifecycleScope.launch {
-                                val cleanReceivable = if (type == com.example.debit.data.TransactionType.EXPENSE) receivableAmount.coerceIn(0.0, amount) else 0.0
                                 repository.addTransaction(
                                     Transaction(
                                         amount = amount,
@@ -78,10 +73,7 @@ class QuickAddActivity : ComponentActivity() {
                                         date = date,
                                         locationName = locationName,
                                         deductFromPool = deductFromPool,
-                                        accountName = accountName,
-                                        receivableAmount = cleanReceivable,
-                                        reimbursedAmount = reimbursedAmount.coerceIn(0.0, cleanReceivable),
-                                        splitCounterparty = if (cleanReceivable > 0.0) splitCounterparty else ""
+                                        accountName = accountName
                                     )
                                 )
                                 BudgetWidgetProvider.updateAllWidgets(applicationContext)
