@@ -24,6 +24,7 @@ import com.example.debit.ui.dialogs.defaultAccounts
 import com.example.debit.ui.utils.BackupUtils
 import com.example.debit.ui.utils.DateFormatUtils
 import com.example.debit.ui.utils.ReminderUtils
+import com.example.debit.ui.utils.SubscriptionScheduleUtils
 import com.example.debit.widget.BudgetWidgetProvider
 import com.example.debit.widget.QuickAddWidgetProvider
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -228,82 +230,41 @@ class DebitViewModel(
     val customColorHex: StateFlow<String?> = _customColorHex
 
     private val _accountConfigs = MutableStateFlow(settingsPrefs.getAccountConfigs())
+    private val subscriptionCheckMutex = Mutex()
 
     init {
         viewModelScope.launch {
-            combine(repository.allSubscriptions, repository.allTransactions) { subs, txs ->
-                subs to txs
-            }.collect { (subs, txs) ->
-                checkAndApplyDueSubscriptions(subs, txs)
+            repository.allSubscriptions.collect {
+                checkAndApplyDueSubscriptions()
             }
         }
     }
 
-    private fun checkAndApplyDueSubscriptions(subscriptions: List<Subscription>, transactions: List<Transaction>) {
-        if (subscriptions.isEmpty()) return
-        val calNow = Calendar.getInstance()
-        val currentYear = calNow.get(Calendar.YEAR)
-        val currentMonth = calNow.get(Calendar.MONTH) + 1
-        val currentDay = calNow.get(Calendar.DAY_OF_MONTH)
-        val currentHour = calNow.get(Calendar.HOUR_OF_DAY)
+    private suspend fun checkAndApplyDueSubscriptions() {
         val nowMs = System.currentTimeMillis()
-
-        viewModelScope.launch {
-            subscriptions.forEach { sub ->
-                val isTimeDue = currentHour >= sub.billingHour
-
-                val isDueToday = if (sub.isCustomInterval) {
-                    val intervalMs = sub.intervalDays.coerceAtLeast(1) * 86_400_000L
-                    (sub.lastProcessedDate == 0L || (nowMs - sub.lastProcessedDate >= intervalMs)) && isTimeDue
-                } else if (sub.isAnnual) {
-                    sub.billingMonth == currentMonth && sub.billingDay == currentDay && isTimeDue
-                } else {
-                    sub.billingDay == currentDay && isTimeDue
-                }
-
-                if (isDueToday) {
-                    val alreadyBilled = if (sub.isCustomInterval) {
-                        sub.lastProcessedDate > 0L && (nowMs - sub.lastProcessedDate < 86_400_000L)
-                    } else {
-                        transactions.any { tx ->
-                            val calTx = Calendar.getInstance().apply { timeInMillis = tx.date }
-                            val isSameDay = calTx.get(Calendar.YEAR) == currentYear &&
-                                    calTx.get(Calendar.MONTH) + 1 == currentMonth &&
-                                    calTx.get(Calendar.DAY_OF_MONTH) == currentDay
-                            isSameDay && (tx.note.contains(sub.name) || tx.note.contains("固定扣款") || tx.note.contains("固定收入"))
-                        }
-                    }
-
-                    if (!alreadyBilled) {
-                        val isIncome = sub.type == TransactionType.INCOME
-                        val noteText = if (isIncome) "固定收入: ${sub.name}" else "固定扣款: ${sub.name}"
-                        val categoryText = if (isIncome) sub.category.ifBlank { "薪水" } else sub.category.ifBlank { "日常" }
-
-                        repository.addTransaction(
-                            Transaction(
-                                amount = sub.amount,
-                                category = categoryText,
-                                note = noteText,
-                                date = nowMs,
-                                type = sub.type
-                            )
-                        )
-                        if (sub.isCustomInterval) {
-                            repository.addSubscription(sub.copy(lastProcessedDate = nowMs))
-                        }
-                        BudgetWidgetProvider.updateAllWidgets(getApplication())
-                        triggerAutoBackup()
-
-                        ReminderUtils.showRecurringItemNotification(
-                            getApplication(),
-                            sub.name,
-                            sub.amount,
-                            isIncome,
-                            settingsPrefs.getLanguage()
-                        )
-                    }
-                }
+        val insertedCount = SubscriptionScheduleUtils.processDueSubscriptions(
+            mutex = subscriptionCheckMutex,
+            nowMs = nowMs,
+            fetchSubscriptions = { repository.getSubscriptionsSnapshot() },
+            fetchTodayTransactionsForLegacyInit = { startMs, endMs ->
+                repository.getRecentTransactions(startMs, endMs)
+            },
+            insertTransaction = { repository.addTransaction(it) },
+            updateSubscription = { repository.updateSubscription(it) },
+            onSubscriptionBilled = { sub ->
+                ReminderUtils.showRecurringItemNotification(
+                    getApplication(),
+                    sub.name,
+                    sub.amount,
+                    sub.type == TransactionType.INCOME,
+                    settingsPrefs.getLanguage()
+                )
             }
+        )
+
+        if (insertedCount > 0) {
+            BudgetWidgetProvider.updateAllWidgets(getApplication())
+            triggerAutoBackup()
         }
     }
 
@@ -611,15 +572,17 @@ class DebitViewModel(
                 val settings = fullBackup.settings
 
                 val currentTxs = repository.allTransactions.first()
-                val localKeys = currentTxs.map { "${it.date}_${it.amount}_${it.category}_${it.note}" }.toSet()
+                val count = BackupUtils.restoreTransactions(
+                    backupTransactions = txList,
+                    backupVersion = fullBackup.version,
+                    overwrite = overwrite,
+                    existingLocalTransactions = currentTxs,
+                    deleteAllTransactions = { repository.deleteAllTransactions() },
+                    insertTransaction = { repository.addTransaction(it) },
+                    updateTransaction = { repository.updateTransaction(it) }
+                )
 
-                var count = 0
                 if (overwrite) {
-                    repository.deleteAllTransactions()
-                    txList.forEach { tx ->
-                        repository.addTransaction(tx)
-                        count++
-                    }
                     repository.deleteAllBudgets()
                     bgtList.forEach { bgt ->
                         repository.setBudget(bgt)
@@ -633,13 +596,6 @@ class DebitViewModel(
                         repository.addSavingsGoal(goal)
                     }
                 } else {
-                    txList.forEach { tx ->
-                        val key = "${tx.date}_${tx.amount}_${tx.category}_${tx.note}"
-                        if (!localKeys.contains(key)) {
-                            repository.addTransaction(tx)
-                            count++
-                        }
-                    }
                     bgtList.forEach { bgt ->
                         repository.setBudget(bgt)
                     }
@@ -978,6 +934,13 @@ class DebitViewModel(
         billingMinute: Int = 0
     ) {
         viewModelScope.launch {
+            val initialAnchor = SubscriptionScheduleUtils.initialLastProcessedDateForNewSubscription(
+                isCustomInterval = isCustomInterval,
+                intervalDays = intervalDays,
+                billingHour = billingHour,
+                billingMinute = billingMinute,
+                nowMs = System.currentTimeMillis()
+            )
             repository.addSubscription(
                 Subscription(
                     name = name,
@@ -990,7 +953,8 @@ class DebitViewModel(
                     isCustomInterval = isCustomInterval,
                     intervalDays = intervalDays,
                     billingHour = billingHour,
-                    billingMinute = billingMinute
+                    billingMinute = billingMinute,
+                    lastProcessedDate = initialAnchor
                 )
             )
             triggerAutoBackup()

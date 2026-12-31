@@ -20,7 +20,7 @@ interface TransactionDao {
     suspend fun getRecentTransactions(startTime: Long, endTime: Long): List<Transaction>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertTransaction(transaction: Transaction)
+    suspend fun insertTransaction(transaction: Transaction): Long
 
     @Update
     suspend fun updateTransaction(transaction: Transaction)
