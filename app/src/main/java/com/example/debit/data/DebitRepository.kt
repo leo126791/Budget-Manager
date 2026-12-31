@@ -18,8 +18,8 @@ class DebitRepository(
         return budgetDao.getBudgetsByMonth(yearMonth)
     }
 
-    suspend fun addTransaction(transaction: Transaction) {
-        transactionDao.insertTransaction(transaction)
+    suspend fun addTransaction(transaction: Transaction): Long {
+        return transactionDao.insertTransaction(transaction)
     }
 
     suspend fun updateTransaction(transaction: Transaction) {

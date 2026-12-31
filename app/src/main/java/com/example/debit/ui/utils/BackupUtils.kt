@@ -44,7 +44,8 @@ data class FullBackupData(
     val budgets: List<Budget>,
     val subscriptions: List<Subscription> = emptyList(),
     val savingsGoals: List<SavingsGoal> = emptyList(),
-    val settings: SystemSettingsBackup? = null
+    val settings: SystemSettingsBackup? = null,
+    val version: Int = BackupUtils.CURRENT_BACKUP_VERSION
 )
 
 data class BackupCompareInfo(
@@ -65,6 +66,12 @@ data class BackupCompareInfo(
 
 object BackupUtils {
 
+    const val CURRENT_BACKUP_VERSION = 3
+
+    fun transactionDedupeKey(tx: Transaction): String {
+        return "${tx.date}_${tx.amount}_${tx.category}_${tx.note}"
+    }
+
     fun createBackupJson(
         transactions: List<Transaction>,
         budgets: List<Budget>,
@@ -73,13 +80,16 @@ object BackupUtils {
         settingsPrefs: SettingsPreferences? = null
     ): String {
         val root = JSONObject()
-        root.put("version", 2)
+        root.put("version", CURRENT_BACKUP_VERSION)
         root.put("exportDate", System.currentTimeMillis())
 
         // 1. Transactions
         val txArray = JSONArray()
         transactions.forEach { tx ->
             val obj = JSONObject()
+            if (tx.id > 0L) {
+                obj.put("id", tx.id)
+            }
             obj.put("amount", tx.amount)
             obj.put("category", tx.category)
             obj.put("type", tx.type.name)
@@ -178,6 +188,7 @@ object BackupUtils {
 
     fun parseFullBackup(jsonString: String): FullBackupData {
         val root = JSONObject(jsonString)
+        val version = root.optInt("version", 1)
         val txList = mutableListOf<Transaction>()
         val bgtList = mutableListOf<Budget>()
         val subList = mutableListOf<Subscription>()
@@ -188,6 +199,11 @@ object BackupUtils {
             val txArray = root.getJSONArray("transactions")
             for (i in 0 until txArray.length()) {
                 val obj = txArray.getJSONObject(i)
+                val id = if (version >= 3 && obj.has("id") && !obj.isNull("id")) {
+                    obj.optLong("id", 0L).coerceAtLeast(0L)
+                } else {
+                    0L
+                }
                 val amount = obj.getDouble("amount")
                 val category = obj.getString("category")
                 val typeStr = obj.optString("type", "EXPENSE")
@@ -208,6 +224,7 @@ object BackupUtils {
 
                 txList.add(
                     Transaction(
+                        id = id,
                         amount = amount,
                         category = category,
                         type = type,
@@ -329,8 +346,111 @@ object BackupUtils {
             budgets = bgtList,
             subscriptions = subList,
             savingsGoals = goalsList,
-            settings = settings
+            settings = settings,
+            version = version
         )
+    }
+
+    suspend fun restoreTransactions(
+        backupTransactions: List<Transaction>,
+        backupVersion: Int,
+        overwrite: Boolean,
+        existingLocalTransactions: List<Transaction>,
+        deleteAllTransactions: suspend () -> Unit,
+        insertTransaction: suspend (Transaction) -> Long,
+        updateTransaction: suspend (Transaction) -> Unit
+    ): Int {
+        val hasReliableIds = backupVersion >= 3
+        val uniquePositiveOldIds: Set<Long> = if (hasReliableIds) {
+            backupTransactions
+                .filter { it.id > 0L }
+                .groupingBy { it.id }
+                .eachCount()
+                .filterValues { it == 1 }
+                .keys
+        } else {
+            emptySet()
+        }
+
+        val oldToNewIdMap = mutableMapOf<Long, Long>()
+        val splitCapableNewIds = mutableSetOf<Long>()
+        val pendingLinkUpdates = mutableListOf<Pair<Transaction, Long>>()
+        var insertedCount = 0
+
+        if (overwrite) {
+            deleteAllTransactions()
+            for (tx in backupTransactions) {
+                val sanitized = tx.copy(id = 0L, reimbursementTargetId = null)
+                val newId = insertTransaction(sanitized)
+                val insertedTx = sanitized.copy(id = newId)
+                insertedCount++
+
+                if (tx.id in uniquePositiveOldIds) {
+                    oldToNewIdMap[tx.id] = newId
+                }
+                if (insertedTx.hasSplitBill) {
+                    splitCapableNewIds.add(newId)
+                }
+                val oldTargetId = tx.reimbursementTargetId
+                if (hasReliableIds && oldTargetId != null && oldTargetId > 0L) {
+                    pendingLinkUpdates.add(insertedTx to oldTargetId)
+                }
+            }
+        } else {
+            val localByKey = existingLocalTransactions.groupBy { transactionDedupeKey(it) }
+            val backupKeyCounts = backupTransactions.groupingBy { transactionDedupeKey(it) }.eachCount()
+
+            for (tx in backupTransactions) {
+                val key = transactionDedupeKey(tx)
+                val localMatches = localByKey[key]
+                if (localMatches == null) {
+                    val sanitized = tx.copy(id = 0L, reimbursementTargetId = null)
+                    val newId = insertTransaction(sanitized)
+                    val insertedTx = sanitized.copy(id = newId)
+                    insertedCount++
+
+                    if (tx.id in uniquePositiveOldIds) {
+                        oldToNewIdMap[tx.id] = newId
+                    }
+                    if (insertedTx.hasSplitBill) {
+                        splitCapableNewIds.add(newId)
+                    }
+                    val oldTargetId = tx.reimbursementTargetId
+                    if (hasReliableIds && oldTargetId != null && oldTargetId > 0L) {
+                        pendingLinkUpdates.add(insertedTx to oldTargetId)
+                    }
+                } else if (
+                    hasReliableIds &&
+                    tx.id in uniquePositiveOldIds &&
+                    tx.hasSplitBill &&
+                    backupKeyCounts[key] == 1 &&
+                    localMatches.size == 1
+                ) {
+                    val localMatch = localMatches.single()
+                    if (
+                        localMatch.id > 0L &&
+                        localMatch.hasSplitBill &&
+                        localMatch.type == tx.type &&
+                        localMatch.accountName == tx.accountName &&
+                        kotlin.math.abs(localMatch.receivableAmount - tx.receivableAmount) < 0.005 &&
+                        kotlin.math.abs(localMatch.reimbursedAmount - tx.reimbursedAmount) < 0.005 &&
+                        localMatch.splitCounterparty == tx.splitCounterparty
+                    ) {
+                        oldToNewIdMap[tx.id] = localMatch.id
+                        splitCapableNewIds.add(localMatch.id)
+                    }
+                }
+            }
+        }
+
+        for ((insertedTx, oldTargetId) in pendingLinkUpdates) {
+            val mappedTargetId = oldToNewIdMap[oldTargetId]
+            if (mappedTargetId != null && mappedTargetId != insertedTx.id && mappedTargetId in splitCapableNewIds) {
+                updateTransaction(insertedTx.copy(reimbursementTargetId = mappedTargetId))
+            }
+        }
+
+        return insertedCount
     }
 
     fun parseBackupJson(jsonString: String): Pair<List<Transaction>, List<Budget>> {
@@ -352,10 +472,9 @@ object BackupUtils {
         val localExpense = localTransactions.sumOf { it.personalExpenseAmount }
         val localIncome = localTransactions.filter { it.type == TransactionType.INCOME && !it.deductFromPool && !it.isReimbursementIncome }.sumOf { it.amount }
 
-        val localKeys = localTransactions.map { "${it.date}_${it.amount}_${it.category}_${it.note}" }.toSet()
+        val localKeys = localTransactions.map { transactionDedupeKey(it) }.toSet()
         val uniqueCloudCount = fullBackup.transactions.count { tx ->
-            val key = "${tx.date}_${tx.amount}_${tx.category}_${tx.note}"
-            !localKeys.contains(key)
+            !localKeys.contains(transactionDedupeKey(tx))
         }
 
         return BackupCompareInfo(

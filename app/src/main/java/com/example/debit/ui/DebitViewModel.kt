@@ -611,15 +611,17 @@ class DebitViewModel(
                 val settings = fullBackup.settings
 
                 val currentTxs = repository.allTransactions.first()
-                val localKeys = currentTxs.map { "${it.date}_${it.amount}_${it.category}_${it.note}" }.toSet()
+                val count = BackupUtils.restoreTransactions(
+                    backupTransactions = txList,
+                    backupVersion = fullBackup.version,
+                    overwrite = overwrite,
+                    existingLocalTransactions = currentTxs,
+                    deleteAllTransactions = { repository.deleteAllTransactions() },
+                    insertTransaction = { repository.addTransaction(it) },
+                    updateTransaction = { repository.updateTransaction(it) }
+                )
 
-                var count = 0
                 if (overwrite) {
-                    repository.deleteAllTransactions()
-                    txList.forEach { tx ->
-                        repository.addTransaction(tx)
-                        count++
-                    }
                     repository.deleteAllBudgets()
                     bgtList.forEach { bgt ->
                         repository.setBudget(bgt)
@@ -633,13 +635,6 @@ class DebitViewModel(
                         repository.addSavingsGoal(goal)
                     }
                 } else {
-                    txList.forEach { tx ->
-                        val key = "${tx.date}_${tx.amount}_${tx.category}_${tx.note}"
-                        if (!localKeys.contains(key)) {
-                            repository.addTransaction(tx)
-                            count++
-                        }
-                    }
                     bgtList.forEach { bgt ->
                         repository.setBudget(bgt)
                     }
