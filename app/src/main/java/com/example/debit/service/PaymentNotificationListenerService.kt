@@ -10,7 +10,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import android.util.Log
 import android.widget.Toast
 import com.example.debit.data.AppDatabase
 import com.example.debit.data.AppLanguage
@@ -708,7 +707,6 @@ class PaymentNotificationListenerService : NotificationListenerService() {
             nowMs = currentTime
         )
         if (isDuplicateUpdate) {
-            Log.d("PaymentService", "Duplicate notification update skipped (${payload.packageName}).")
             return
         }
 
